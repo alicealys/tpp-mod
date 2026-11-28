@@ -886,7 +886,7 @@
     {
         "name": "lily",
         "texture": "0x3171bb69bc8a2",
-        "game": 0,
+        "game": 1,
         "flags": 1,
         "color": [
             1.0,
@@ -905,7 +905,7 @@
     {
         "name": "green_leaf",
         "texture": "0x54742bf685d3",
-        "game": 0,
+        "game": 1,
         "flags": 1,
         "color": [
             1.0,
