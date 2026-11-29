@@ -212,11 +212,11 @@
         "name": "white_heart",
         "texture": "0x1568536BA987038A",
         "game": 1,
-        "flags": 1,
+        "flags": 0,
         "color": [
-            0.902,
-            0.906,
-            0.91
+            1.0,
+            1.0,
+            1.0
         ],
         "uv_repeat": [
             0.5,
@@ -440,11 +440,11 @@
         "name": "white_heart",
         "texture": "0x13ebde99f7fe4",
         "game": 2,
-        "flags": 1,
+        "flags": 0,
         "color": [
-            0.902,
-            0.906,
-            0.91
+            1.0,
+            1.0,
+            1.0
         ],
         "uv_repeat": [
             0.125,
