@@ -2651,31 +2651,11 @@
         ]
     },
     {
-        "name": "rifle",
-        "texture": "0x377e5ce962670",
-        "game": 2,
-        "flags": 0,
-        "ratio": 2,
-        "color": [
-            1.0,
-            1.0,
-            1.0
-        ],
-        "uv_repeat": [
-            1.0,
-            0.5
-        ],
-        "uv_shift": [
-            0.0,
-            0.25
-        ]
-    },
-    {
         "name": "pistol",
         "texture": "0x15682D6C790A4DE6",
         "game": 2,
         "flags": 0,
-        "ratio": 1,
+        "ratio": 1.5,
         "color": [
             1.0,
             1.0,
@@ -2683,11 +2663,11 @@
         ],
         "uv_repeat": [
             0.125,
-            0.25
+            0.2
         ],
         "uv_shift": [
             0.0,
-            0.0
+            0.02
         ]
     },
     {
@@ -2695,7 +2675,7 @@
         "texture": "0x15682D6C790A4DE6",
         "game": 2,
         "flags": 0,
-        "ratio": 1,
+        "ratio": 1.5,
         "color": [
             1.0,
             1.0,
@@ -2703,39 +2683,59 @@
         ],
         "uv_repeat": [
             0.125,
-            0.25
+            0.2
         ],
         "uv_shift": [
             0.125,
-            0.0
+            0.02
+        ]
+    },
+    {
+        "name": "rifle",
+        "texture": "0x156828D8F7048897",
+        "game": 2,
+        "flags": 0,
+        "ratio": 2.1,
+        "color": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "uv_repeat": [
+            0.25,
+            0.1
+        ],
+        "uv_shift": [
+            0.0,
+            0.32
         ]
     },
     {
         "name": "shotgun",
-        "texture": "0x2d26b09cadd84",
+        "texture": "0x156828D8F7048897",
         "game": 2,
         "flags": 0,
-        "ratio": 2,
+        "ratio": 2.1,
         "color": [
             1.0,
             1.0,
             1.0
         ],
         "uv_repeat": [
-            0.18,
-            0.25
+            0.25,
+            0.1
         ],
         "uv_shift": [
-            0.56,
-            0.0
+            0.75,
+            0.07
         ]
     },
     {
         "name": "sniper",
-        "texture": "0x2d26b09cadd84",
+        "texture": "0x156828D8F7048897",
         "game": 2,
         "flags": 0,
-        "ratio": 2,
+        "ratio": 2.1,
         "color": [
             1.0,
             1.0,
@@ -2743,19 +2743,19 @@
         ],
         "uv_repeat": [
             0.25,
-            0.25
+            0.1
         ],
         "uv_shift": [
             0.0,
-            0.25
+            0.07
         ]
     },
     {
         "name": "lmg",
-        "texture": "0x2d26b09cadd84",
+        "texture": "0x156828D8F7048897",
         "game": 2,
         "flags": 0,
-        "ratio": 2,
+        "ratio": 2.1,
         "color": [
             1.0,
             1.0,
@@ -2763,11 +2763,11 @@
         ],
         "uv_repeat": [
             0.25,
-            0.25
+            0.1
         ],
         "uv_shift": [
             0.25,
-            0.25
+            0.07
         ]
     },
     {
@@ -2792,10 +2792,10 @@
     },
     {
         "name": "rocket_launcher",
-        "texture": "0x2d26b09cadd84",
+        "texture": "0x156828D8F7048897",
         "game": 2,
         "flags": 0,
-        "ratio": 2,
+        "ratio": 2.1,
         "color": [
             1.0,
             1.0,
@@ -2803,19 +2803,19 @@
         ],
         "uv_repeat": [
             0.25,
-            0.25
+            0.1
         ],
         "uv_shift": [
-            0.5,
-            0.25
+            0.50,
+            0.07
         ]
     },
     {
         "name": "rocket_arm",
-        "texture": "0x2d26b09cadd84",
+        "texture": "0x156828D8F7048897",
         "game": 2,
         "flags": 0,
-        "ratio": 2,
+        "ratio": 2.1,
         "color": [
             1.0,
             1.0,
@@ -2823,11 +2823,11 @@
         ],
         "uv_repeat": [
             0.25,
-            0.25
+            0.1
         ],
         "uv_shift": [
-            0.5,
-            0.5
+            0.75,
+            0.32
         ]
     },
     {
