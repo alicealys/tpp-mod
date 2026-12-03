@@ -677,6 +677,25 @@ namespace matchmaking
 				request_match_start = true;
 			});
 
+			command::add("connect_lobby", [](const command::params& params)
+			{
+				if (params.size() < 2)
+				{
+					printf("usage: connect_lobby <lobby_id>\n");
+					return;
+				}
+
+				game::steam_id lobby_id{};
+
+				const auto lobby_id_s = params.get(1);
+				lobby_id.bits = std::strtoull(lobby_id_s.data(), nullptr, 0);
+
+				scheduler::once([lobby_id]
+				{
+					connect_to_lobby(lobby_id);
+				}, scheduler::main);
+			});
+
 			register_callback(event_create_lobby, [](game::mgo_match_t*, game::steam_id)
 			{
 				update_kick_list();
@@ -708,22 +727,6 @@ namespace matchmaking
 			{
 				std::memset(kicked_steam_ids.data(), 0, kicked_steam_ids.size() * sizeof(game::steam_id));
 				update_kick_list();
-			});
-
-			command::add("connect_lobby", [](const command::params& params)
-			{
-				if (params.size() < 2)
-				{
-					printf("usage: connect_lobby <lobby_id>\n");
-					return;
-				}
-
-				game::steam_id lobby_id{};
-
-				const auto lobby_id_s = params.get(1);
-				lobby_id.bits = std::strtoull(lobby_id_s.data(), nullptr, 0);
-
-				connect_to_lobby(lobby_id);
 			});
 
 			command::add("disconnect", [](const command::params& params)
