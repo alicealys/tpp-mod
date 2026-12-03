@@ -238,6 +238,11 @@ namespace matchmaking
 			update_match_settings();
 		}
 
+		bool is_matchmaking_initialized()
+		{
+			return game::s_mgoMatchMakingManager->match_container != nullptr && game::s_mgoMatchMakingManager->state >= 2;
+		}
+
 		void run_frame()
 		{
 			static auto prev_state = 0;
@@ -259,7 +264,7 @@ namespace matchmaking
 
 			prev_state = game::s_mgoMatchMakingManager->state;
 
-			if (request_match_start && game::s_mgoMatchMakingManager->state == 2)
+			if (request_match_start && is_matchmaking_initialized())
 			{
 				console::info("[MgoMatchmakingManager] Starting match...\n");
 
@@ -654,7 +659,7 @@ namespace matchmaking
 			{
 				if (params.size() < 3)
 				{
-					printf("usage: matchsetrule <name> <value>\n");
+					console::info("usage: matchsetrule <name> <value>\n");
 					return;
 				}
 
@@ -665,7 +670,7 @@ namespace matchmaking
 			{
 				if (params.size() < 3)
 				{
-					printf("usage: matchsetslot <index> <name> <value>\n");
+					console::info("usage: matchsetslot <index> <name> <value>\n");
 					return;
 				}
 
@@ -681,7 +686,7 @@ namespace matchmaking
 			{
 				if (params.size() < 2)
 				{
-					printf("usage: connect_lobby <lobby_id>\n");
+					console::info("usage: connect_lobby <lobby_id>\n");
 					return;
 				}
 
@@ -690,10 +695,23 @@ namespace matchmaking
 				const auto lobby_id_s = params.get(1);
 				lobby_id.bits = std::strtoull(lobby_id_s.data(), nullptr, 0);
 
-				scheduler::once([lobby_id]
+				if (!is_matchmaking_initialized())
+				{
+					scheduler::schedule([lobby_id]
+					{
+						if (!is_matchmaking_initialized())
+						{
+							return scheduler::cond_continue;
+						}
+
+						connect_to_lobby(lobby_id);
+						return scheduler::cond_end;
+					}, scheduler::main);
+				}
+				else
 				{
 					connect_to_lobby(lobby_id);
-				}, scheduler::main);
+				}
 			});
 
 			register_callback(event_create_lobby, [](game::mgo_match_t*, game::steam_id)
