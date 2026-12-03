@@ -726,18 +726,21 @@ namespace mods
                 }
                 else
                 {
+                    const auto post_load_cmd = std::format("connect_lobby {}", target.bits);
+                    const auto arg = std::format("+{}", post_load_cmd);
+
                     if (mod_download_state.mod_path.empty())
                     {
-                        mods::unload();
+                        mods::unload(arg);
                     }
                     else
                     {
-                        mods::load(mod_download_state.mod_path);
+                        mods::load(mod_download_state.mod_path, arg);
                     }
 
-                    scheduler::once([target]
+                    scheduler::once([post_load_cmd]
                     {
-                        matchmaking::connect_to_lobby(target);
+                        command::execute(post_load_cmd);
                     }, scheduler::main, 3s);
                 }
 
