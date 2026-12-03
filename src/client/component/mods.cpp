@@ -654,6 +654,15 @@ namespace mods
             }
         }
 
+        std::string get_hash_file_path(const std::string& file)
+        {
+            const auto path = std::filesystem::path(file);
+            const auto new_path = std::format("{}/cache/{}.hash", 
+                path.parent_path().generic_string(), 
+                path.filename().generic_string());
+            return new_path;
+        }
+
         void mod_download_update()
         {
             static auto prev_state = mod_download_state.state.load();
@@ -704,7 +713,7 @@ namespace mods
 
                 for (auto& file : mod_download_state.files)
                 {
-                    const auto hash_file = file.path + ".hash";
+                    const auto hash_file = get_hash_file_path(file.path);
                     if (!utils::io::write_file(file.path, file.data) || 
                         !utils::io::write_file(hash_file, std::to_string(file.hash)))
                     {
@@ -831,7 +840,7 @@ namespace mods
                 file.hash = file_hash;
                 file.url = base_url + file.path;
 
-                const auto hash_file = file.path + ".hash";
+                const auto hash_file = get_hash_file_path(file.path);
                 if (utils::io::file_exists(file.path) && utils::io::file_exists(hash_file))
                 {
                     const auto hash_txt = utils::io::read_file(hash_file);
