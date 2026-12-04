@@ -38,6 +38,8 @@ namespace renderer
 	float get_font_spacing();
 	int get_font_type();
 
+	wchar_t ascii_to_wchar(char c);
+
 	void execute_push(game::fox::gr::dg::plugins::Draw2DRenderer* instance, unsigned char flags);
 	void execute_pop(game::fox::gr::dg::plugins::Draw2DRenderer* instance, unsigned char flags);
 	void set_translation(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y, float z, unsigned char flags);

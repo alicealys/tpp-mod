@@ -5,6 +5,7 @@
 namespace renderer
 {
 	constexpr const auto max_emoticon_length = 32;
+	constexpr const auto emoticon_sep_char = ':';
 
 	enum emoticon_game_t : std::uint32_t
 	{

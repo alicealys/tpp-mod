@@ -23,6 +23,7 @@ namespace text_chat
 	extern vars::var_ptr var_chat_width;
 	extern vars::var_ptr var_chat_scale;
 	extern vars::var_ptr var_chat_direction;
+	extern vars::var_ptr var_chat_emoticon_window_size;
 
 	constexpr auto chat_history_size = 40;
 	constexpr auto chat_message_sound_id = 22;
@@ -31,7 +32,6 @@ namespace text_chat
 	constexpr auto chat_key_default = 'Y';
 	constexpr auto chat_message_max_len = 128ull;
 	constexpr auto chat_message_buffer_len = 255ull;
-	constexpr auto chat_emoticon_window_size = 4;
 
 	using message_buffer_t = wchar_t[chat_message_buffer_len + 1];
 

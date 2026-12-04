@@ -26,6 +26,7 @@ namespace text_chat
 	vars::var_ptr var_chat_height;
 	vars::var_ptr var_chat_width;
 	vars::var_ptr var_chat_direction;
+	vars::var_ptr var_chat_emoticon_window_size;
 
 	bool initialized;
 
@@ -141,6 +142,9 @@ namespace text_chat
 
 			var_chat_scale = vars::register_float("chat_scale",
 				1.f, 0.1f, 2.f, vars::var_flag_saved, "chat scale");
+
+			var_chat_emoticon_window_size = vars::register_int("chat_emoticon_window_size", 
+				4, 1, 32, vars::var_flag_saved, "chat emoticon window size");
 		
 			if (game::environment::is_mgo())
 			{

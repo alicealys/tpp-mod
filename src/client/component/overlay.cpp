@@ -44,7 +44,7 @@ namespace overlay
 
 		struct ping_text_cont_t
 		{
-			char buffer[0x40];
+			wchar_t buffer[0x40];
 			float* color;
 			std::mutex mutex;
 		} ping_text_cont{};
@@ -136,11 +136,12 @@ namespace overlay
 					user_id.bits = peer->sessionUserId->userId;
 					calc_color(peer->sppSocket->tpp.rtt_time);
 					const auto name = steam_friends->__vftable->GetFriendPersonaName(steam_friends, user_id);
-					snprintf(text.buffer, sizeof(text.buffer), "%s - %ims", name, peer->sppSocket->tpp.rtt_time);
+					const auto name_w = utils::string::utf8_to_utf16(name);
+					_snwprintf_s(text.buffer, ARRAYSIZE(text.buffer), L"%s - %ims", name_w.data(), peer->sppSocket->tpp.rtt_time);
 				}
 				else
 				{
-					strcpy_s(text.buffer, sizeof(text.buffer), "HOST");
+					_snwprintf_s(text.buffer, ARRAYSIZE(text.buffer), L"HOST");
 				}
 				break;
 			}
@@ -148,14 +149,14 @@ namespace overlay
 			case 5:
 			{
 				text.color = color_ok;
-				strcpy_s(text.buffer, sizeof(text.buffer), "CONNECTING");
+				_snwprintf_s(text.buffer, ARRAYSIZE(text.buffer), L"CONNECTING");
 				break;
 			}
 			case 6:
 			case 7:
 			{
 				calc_color(rtt);
-				snprintf(text.buffer, sizeof(text.buffer), "%ims", rtt);
+				_snwprintf_s(text.buffer, ARRAYSIZE(text.buffer), L"%ims", rtt);
 				break;
 			}
 			}
@@ -170,9 +171,9 @@ namespace overlay
 			ping_text_cont.color = new_ping_text.color;
 		}
 
-		const char* get_ping_text(float** color)
+		const wchar_t* get_ping_text(float** color)
 		{
-			static char buffer[0x40]{};
+			static wchar_t buffer[0x40]{};
 			std::lock_guard _0(ping_text_cont.mutex);
 
 			if (ping_text_cont.buffer[0] == 0)

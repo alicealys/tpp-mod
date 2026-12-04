@@ -108,7 +108,7 @@ namespace renderer
 
 		while (text[len] != 0 && len < max_emoticon_length)
 		{
-			if (text[len] == ':')
+			if (text[len] == emoticon_sep_char)
 			{
 				++len;
 				*emoticon = emoticons_map[hash & 0xFFFF];
@@ -131,7 +131,7 @@ namespace renderer
 
 		while (text[len] != 0 && len < max_emoticon_length)
 		{
-			if (text[len] == ':')
+			if (text[len] == emoticon_sep_char)
 			{
 				++len;
 				*emoticon = emoticons_map[hash & 0xFFFF];
@@ -257,7 +257,15 @@ namespace renderer
 			uv_shift[1] = uv_shift_j[1].get<float>();
 
 			const auto texture_name = texture_j.get<std::string>();
-			const auto texture_id = std::strtoull(texture_name.data(), nullptr, 16);
+			std::uint64_t texture_id{};
+			if (texture_name.starts_with("0x"))
+			{
+				texture_id = std::strtoull(texture_name.data(), nullptr, 16);
+			}
+			else
+			{
+				texture_id = game::fox::fs::PathCodeImpl_::FromString(texture_name.data());
+			}
 
 			if (!initialize_emoticon(emoticon, texture_id, uv_repeat, uv_shift))
 			{

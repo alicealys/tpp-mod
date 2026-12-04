@@ -78,7 +78,7 @@ namespace text_chat::input
 				}
 			}
 
-			handle_char(state, ':');
+			handle_char(state, renderer::emoticon_sep_char);
 
 			return true;
 		}
@@ -202,7 +202,8 @@ namespace text_chat::input
 				if (state.emoticon_scroll_index > 0)
 				{
 					--state.emoticon_scroll_index;
-					state.emoticon_scroll_max = std::min(state.emoticon_scroll_max, state.emoticon_scroll_index + (chat_emoticon_window_size - 1));
+					state.emoticon_scroll_max = std::min(state.emoticon_scroll_max, state.emoticon_scroll_index + 
+						(var_chat_emoticon_window_size->current.get_int() - 1));
 				}
 
 				return;
@@ -232,7 +233,8 @@ namespace text_chat::input
 				{
 					++state.emoticon_scroll_index;
 					state.emoticon_scroll_max = std::max(state.emoticon_scroll_max, state.emoticon_scroll_index);
-					state.emoticon_scroll_max = std::min(state.emoticon_scroll_max, state.emoticon_scroll_index + (chat_emoticon_window_size - 1));
+					state.emoticon_scroll_max = std::min(state.emoticon_scroll_max, state.emoticon_scroll_index + 
+						(var_chat_emoticon_window_size->current.get_int() - 1));
 				}
 
 				return;
@@ -316,7 +318,7 @@ namespace text_chat::input
 					name[len++] = static_cast<char>(c);
 				}
 
-				if (c == ':' && (i == 0 || state.input[i - 1] != '^'))
+				if (c == renderer::emoticon_sep_char && (i == 0 || state.input[i - 1] != '^'))
 				{
 					len = 0;
 					std::memset(name, 0, sizeof(name));

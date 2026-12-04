@@ -350,7 +350,8 @@ namespace text_chat::ui
 			auto offset_y = y + chat_settings.margin;
 			auto height = chat_settings.font_height;
 
-			const auto window_size = std::min(chat_emoticon_window_size, static_cast<std::int32_t>(state.emoticon_matches.size()));
+			const auto window_size = std::min(var_chat_emoticon_window_size->current.get_int(), 
+				static_cast<std::int32_t>(state.emoticon_matches.size()));
 			const auto scroll_max = std::min(state.emoticon_scroll_max, static_cast<std::int32_t>(state.emoticon_matches.size()) - 1);
 
 			auto end = scroll_max >= (window_size - 1)
@@ -392,7 +393,7 @@ namespace text_chat::ui
 				char buffer[0x100]{};
 				_snprintf_s(buffer, sizeof(buffer), sizeof(buffer), ":%s:", match->name.data());
 
-				renderer::draw_text(r, buffer, height, offset_x + emoticon_width + chat_settings.margin, offset_y, text_color);
+				renderer::draw_text(r, buffer, height, offset_x + emoticon_width + chat_settings.margin, offset_y, text_color, nullptr, false);
 				offset_y += height + chat_settings.margin;
 			}
 		}

@@ -43,7 +43,7 @@ namespace lui
 			? get_display_text_callback_->operator()()
 			: this->text_.data();
 
-		const auto text_width = ::renderer::calc_text_width_artist(text, state.height, this->formatted_);
+		const auto text_width = ::renderer::calc_text_width(text, state.height, this->formatted_);
 
 		auto x = 0.f;
 

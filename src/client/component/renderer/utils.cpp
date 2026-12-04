@@ -557,5 +557,16 @@ namespace renderer
 
 		game::fox::gr::dg::plugins::Draw2DRenderer_::Execute_Packet2DPerspective(instance, &packet);
 	}
+
+	wchar_t ascii_to_wchar(char c)
+	{
+		const auto wch = std::btowc(static_cast<int>(c));
+		if (wch == WEOF)
+		{
+			return 0;
+		}
+
+		return static_cast<wchar_t>(wch);
+	}
 }
 

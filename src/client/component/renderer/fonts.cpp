@@ -155,146 +155,6 @@ namespace renderer
 			load_font("/Assets/tpp/font/font_def_ltn.ffnt", 1.f, -3, 0, 0);
 		}
 
-		bool init_font_data()
-		{
-			const auto font_system = *game::fox::gr::dg::FontSystem_::m_instance;
-			if (!font_system)
-			{
-				return false;
-			}
-
-			const auto font_type = get_font_type();
-
-			auto ascii_count = 0;
-			unsigned char ascii_chars[255]{};
-
-			for (auto i = 32; i < 127; i++)
-			{
-				ascii_chars[ascii_count++] = static_cast<unsigned char>(i);
-			}
-
-			for (auto i = 160; i < 254; i++)
-			{
-				ascii_chars[ascii_count++] = static_cast<unsigned char>(i);
-			}
-
-			auto utf8_index = 0;
-			char utf8_chars[255 * 4]{};
-
-			for (auto i = 0; i < ascii_count; i++)
-			{
-				const auto c = ascii_chars[i];
-				if (c < 128)
-				{
-					utf8_chars[utf8_index++] = static_cast<char>(c);
-				}
-				else
-				{
-					utf8_chars[utf8_index++] = static_cast<char>(0xC0 | (c >> 6));
-					utf8_chars[utf8_index++] = static_cast<char>(0x80 | (c & 0x3F));
-				}
-			}
-
-			game::fox::gr::dg::FontSystem_::RegisterString(font_system, utf8_chars, font_type);
-			game::fox::gr::dg::StringFontMetricsCache metrics{};
-			game::fox::gr::InitMetrics(&metrics, utf8_chars, 1, font_type);
-
-			if (metrics.count <= 0)
-			{
-				return false;
-			}
-
-			const auto glyph_data = game::fox::gr::dg::FontSystem_::GetFontTextureGlyphDataTop(font_system);
-
-			for (auto i = 0; i < metrics.count; i++)
-			{
-				const auto idx = static_cast<unsigned char>(ascii_chars[i]);
-				std::memcpy(&font_data.system_font_glyphs[idx], &glyph_data[metrics.glyphs[i]], sizeof(game::fox::gr::dg::_TextureGlyphData));
-			}
-
-			const auto font_manager = *game::fox::ui::RawDaemon_::s_fontManager;
-			if (font_manager == nullptr)
-			{
-				return false;
-			}
-
-			game::fox::StringId language_code{};
-			language_code.id = 0xEF76460534C5; // "eng"
-
-			game::fox::StringId font_name{};
-			font_name.id = 0x1829B3B18A01; // "cmn-hud-art-L"
-
-			const auto font_group = game::fox::ui::FontManager_::GetFontGroup(font_manager, language_code, font_name.f.l);
-			if (font_group == nullptr || font_group->font == nullptr || font_group->font->texture == nullptr)
-			{
-				return false;
-			}
-
-			font_data.artist_font_texture = font_group->font->texture;
-
-			auto res_width = 0.f;
-			auto res_height = 0.f;
-
-			static game::Vectormath::Aos::Vector2 xy[0x200]{};
-			static game::Vectormath::Aos::Vector2 uv[0x200]{};
-
-			font_data.artist_font_height = 50.f;
-
-			const auto chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
-			if (!game::fox::ui::Font_::CreateText(font_group->font, chars, font_data.artist_font_height, font_data.artist_font_height, font_group->spacing,
-				xy, uv, &res_width, &res_height))
-			{
-				return false;
-			}
-
-			auto previous_x = 0.f;
-			for (auto i = 0; i < 95; i++)
-			{
-				const auto x = xy[(i * 4) + 3].values[0];
-				const auto c = chars[i];
-
-				const auto target_width = font_data.artist_font_height / 2.f;
-				const auto width = xy[(i * 4) + 3].values[0] - xy[(i * 4) + 0].values[0];
-				auto diff = (target_width - width) / 2.f;
-				if (!std::isalnum(c))
-				{
-					diff = 0.f;
-				}
-
-				font_data.artist_font_gylphs[c].xy[0][0] = xy[(i * 4) + 0].values[0] - previous_x + diff;
-				font_data.artist_font_gylphs[c].xy[1][0] = xy[(i * 4) + 1].values[0] - previous_x + diff;
-				font_data.artist_font_gylphs[c].xy[2][0] = xy[(i * 4) + 2].values[0] - previous_x + diff;
-				font_data.artist_font_gylphs[c].xy[3][0] = xy[(i * 4) + 3].values[0] - previous_x + diff;
-
-				font_data.artist_font_gylphs[c].xy[0][1] = xy[(i * 4) + 0].values[1];
-				font_data.artist_font_gylphs[c].xy[1][1] = xy[(i * 4) + 1].values[1];
-				font_data.artist_font_gylphs[c].xy[2][1] = xy[(i * 4) + 2].values[1];
-				font_data.artist_font_gylphs[c].xy[3][1] = xy[(i * 4) + 3].values[1];
-
-				font_data.artist_font_gylphs[c].uv[0][0] = uv[(i * 4) + 0].values[0];
-				font_data.artist_font_gylphs[c].uv[1][0] = uv[(i * 4) + 1].values[0];
-				font_data.artist_font_gylphs[c].uv[2][0] = uv[(i * 4) + 2].values[0];
-				font_data.artist_font_gylphs[c].uv[3][0] = uv[(i * 4) + 3].values[0];
-
-				font_data.artist_font_gylphs[c].uv[0][1] = uv[(i * 4) + 0].values[1];
-				font_data.artist_font_gylphs[c].uv[1][1] = uv[(i * 4) + 1].values[1];
-				font_data.artist_font_gylphs[c].uv[2][1] = uv[(i * 4) + 2].values[1];
-				font_data.artist_font_gylphs[c].uv[3][1] = uv[(i * 4) + 3].values[1];
-
-				font_data.artist_font_gylphs[c].width = target_width;
-				previous_x = x;
-			}
-
-			return true;
-		}
-
-		utils::hook::detour change_language_hook;
-		void change_language_stub(void* a1)
-		{
-			change_language_hook.invoke<void>(a1);
-			font_data.loaded = init_font_data();
-		}
-
 		void* alloc_font_metrics_stub(int a1, int a2)
 		{
 			const auto buffer = game::fox::KernelAllocAligned(sizeof(custom_font_metrics_t), 4);
@@ -385,7 +245,7 @@ namespace renderer
 
 				auto emoticon_length = 0u;
 				emoticon_t* emoticon = nullptr;
-				if (c[0] == ':' && get_emoticon(reinterpret_cast<const char*>(&c[1]), emoticon_length, &emoticon))
+				if (c[0] == emoticon_sep_char && get_emoticon(reinterpret_cast<const char*>(&c[1]), emoticon_length, &emoticon))
 				{
 					c += emoticon_length;
 					*length += font_data.wide_char_glyphs[' '].metrics.f9 * scaling * emoticon->ratio + spacing * (1.f / 60.f);
@@ -425,7 +285,7 @@ namespace renderer
 
 				auto emoticon_length = 0u;
 				emoticon_t* emoticon = nullptr;
-				if (c[0] == ':' && get_emoticon(reinterpret_cast<const char*>(&c[1]), emoticon_length, &emoticon))
+				if (c[0] == emoticon_sep_char && get_emoticon(reinterpret_cast<const char*>(&c[1]), emoticon_length, &emoticon))
 				{
 					c += emoticon_length;
 					++idx;
@@ -447,8 +307,8 @@ namespace renderer
 
 	bool is_char_printable(const char c)
 	{
-		auto idx = static_cast<unsigned char>(c);
-		return font_data.system_font_glyphs[idx].character != 0;
+		const auto wch = ascii_to_wchar(c);
+		return is_char_printable(wch);
 	}
 
 	bool is_char_printable(const wchar_t c)
@@ -483,7 +343,6 @@ namespace renderer
 				utils::hook::call(SELECT_VALUE(0x1402AF52A, 0x140BA5CFA, 0x0, 0x0), init_metrics_stub);
 				get_utf8_count_hook.create(SELECT_VALUE(0x140914AA0, 0x140686B60, 0x0, 0x0), get_utf8_count_stub);
 				get_string_width_hook.create(SELECT_VALUE(0x140224650, 0x140B2A440, 0x0, 0x0), get_string_width_stub);
-				change_language_hook.create(SELECT_VALUE(0x14090FA70, 0x140681A80, 0x0, 0x0), change_language_stub);
 
 				// disable keyboard typing char restrictions
 				utils::hook::set<std::uint8_t>(SELECT_VALUE(0x140937DE9, 0x1406A45C9, 0x0, 0x0), 0xEB);

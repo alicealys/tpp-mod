@@ -61,8 +61,8 @@ namespace lui::renderer
 					const auto cmd = reinterpret_cast<draw_text_command*>(base_cmd);
 					if (cmd->artist_font)
 					{
-						::renderer::draw_text_artist(renderer, cmd->text, cmd->height, cmd->x, cmd->y, cmd->color,
-							cmd->formatted, cmd->display_width, cmd->display_height, 0.f, 0.f, cmd->use_word_wrapping, -1, &cmd->params);
+						::renderer::draw_text(renderer, cmd->text, cmd->height, cmd->x, cmd->y, cmd->color,
+							cmd->outline_color, cmd->formatted, cmd->display_width, cmd->display_height, 0.f, 0.f, cmd->use_word_wrapping, -1, &cmd->params);
 					}
 					else
 					{
