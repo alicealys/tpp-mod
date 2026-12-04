@@ -18,6 +18,7 @@ namespace renderer
 	{
 		emoticon_flag_force_color = (1 << 0),
 		emoticon_flag_mask = (1 << 1),
+		emoticon_flag_custom = (1 << 2),
 	};
 
 	struct emoticon_t

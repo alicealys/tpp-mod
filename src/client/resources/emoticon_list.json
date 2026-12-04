@@ -1,5 +1,309 @@
 [
     {
+        "name": "joy",
+        "texture": "emoticon_joy.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "smiley",
+        "texture": "emoticon_smiley.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "rage",
+        "texture": "emoticon_rage.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "cry",
+        "texture": "emoticon_cry.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "grimacing",
+        "texture": "emoticon_grimacing.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "sob",
+        "texture": "emoticon_sob.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "open_mouth",
+        "texture": "emoticon_open_mouth.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "scream",
+        "texture": "emoticon_scream.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "flushed",
+        "texture": "emoticon_flushed.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "joy_cat",
+        "texture": "emoticon_joy_cat.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "nerd",
+        "texture": "emoticon_nerd_face.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "thinking",
+        "texture": "emoticon_thinking_face.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "white_check_mark",
+        "texture": "emoticon_white_check_mark.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "thumbsup",
+        "texture": "emoticon_thumbsup.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "thumbsdown",
+        "texture": "emoticon_thumbsdown.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
+        "name": "eyes",
+        "texture": "emoticon_eyes.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "uv_repeat": [
+            1,
+            1
+        ],
+        "uv_shift": [
+            0,
+            0
+        ]
+    },
+    {
         "name": "heart",
         "texture": "0x1568536BA987038A",
         "game": 1,

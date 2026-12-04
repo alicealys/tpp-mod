@@ -7,7 +7,10 @@
 #include "utils.hpp"
 #include "emoticons.hpp"
 #include "draw.hpp"
+
+#include "../mods.hpp"
 #include "../console.hpp"
+
 #include <utils/string.hpp>
 #include <utils/io.hpp>
 #include <utils/nt.hpp>
@@ -17,6 +20,7 @@ namespace renderer
 	namespace
 	{
 		constexpr const auto hash_init = 0x319712C3u;
+		constexpr const auto emoticon_pack_path = "tpp-mod/emoticons.dat";
 
 		std::array<emoticon_t*, 0xFFFF> emoticons_map;
 		std::vector<emoticon_t*> emoticons_list;
@@ -99,6 +103,133 @@ namespace renderer
 			}
 
 			return true;
+		}
+
+		bool load_emoticon_pack()
+		{
+			const auto data = utils::nt::load_resource(RESOURCE_EMOTICON_PACK);
+			if (!utils::io::write_file(emoticon_pack_path, data) && !utils::io::file_exists(emoticon_pack_path))
+			{
+				return false;
+			}
+
+			if (mods::add_packfile(emoticon_pack_path, "texture", 49) == nullptr)
+			{
+				console::error("[emoticons] failed to load pack file\n");
+				return false;
+			}
+
+			return true;
+		}
+
+		void load_emoticons()
+		{
+			const auto has_custom_emoticons = load_emoticon_pack();
+
+			const auto emoticon_list_data = utils::nt::load_resource(RESOURCE_EMOTICON_LIST);
+			auto data = nlohmann::json::parse(emoticon_list_data, nullptr, false);
+			if (data.is_discarded())
+			{
+				console::error("[renderer::emoticons] failed to load emoticon list\n");
+				return;
+			}
+
+			for (auto i = 0ull; i < data.size(); i++)
+			{
+				auto& entry_j = data[i];
+				if (!entry_j.is_object())
+				{
+					continue;
+				}
+
+				auto& name_j = entry_j["name"];
+				auto& texture_j = entry_j["texture"];
+				auto& game_j = entry_j["game"];
+				auto& flags_j = entry_j["flags"];
+				auto& color_j = entry_j["color"];
+				auto& uv_repeat_j = entry_j["uv_repeat"];
+				auto& uv_shift_j = entry_j["uv_shift"];
+				auto& ratio_j = entry_j["ratio"];
+
+				if (!name_j.is_string() || !texture_j.is_string() || !game_j.is_number_unsigned() ||
+					!flags_j.is_number_unsigned() || !color_j.is_array() ||
+					!uv_repeat_j.is_array() || !uv_shift_j.is_array())
+				{
+					continue;
+				}
+
+				auto game = game_j.get<std::uint32_t>();
+				const auto target_game = game::environment::is_tpp() ? emoticon_game_tpp : emoticon_game_mgo;
+				if (game != 0 && game != target_game)
+				{
+					continue;
+				}
+
+				auto emoticon = utils::memory::allocate<emoticon_t>();
+				emoticon->name = name_j.get<std::string>();
+				emoticon->flags = flags_j.get<std::uint32_t>();
+				emoticon->color[0] = color_j[0].get<float>();
+				emoticon->color[1] = color_j[1].get<float>();
+				emoticon->color[2] = color_j[2].get<float>();
+
+				if ((emoticon->flags & emoticon_flag_custom) != 0 && !has_custom_emoticons)
+				{
+					utils::memory::free(emoticon);
+					continue;
+				}
+
+				if (color_j.size() == 4)
+				{
+					emoticon->color[3] = color_j[3].get<float>();
+				}
+				else
+				{
+					emoticon->color[3] = 1.f;
+				}
+
+				float uv_repeat[2]{};
+				float uv_shift[2]{};
+
+				uv_repeat[0] = uv_repeat_j[0].get<float>();
+				uv_repeat[1] = uv_repeat_j[1].get<float>();
+
+				uv_shift[0] = uv_shift_j[0].get<float>();
+				uv_shift[1] = uv_shift_j[1].get<float>();
+
+				const auto texture_name = texture_j.get<std::string>();
+				std::uint64_t texture_id{};
+				if (texture_name.starts_with("0x"))
+				{
+					texture_id = std::strtoull(texture_name.data(), nullptr, 16);
+				}
+				else
+				{
+					texture_id = game::fox::fs::PathCodeImpl_::FromString(texture_name.data());
+				}
+
+				if (!initialize_emoticon(emoticon, texture_id, uv_repeat, uv_shift))
+				{
+					utils::memory::free(emoticon);
+					console::error("[renderer::emoticons] emoticon %s has no texture\n", emoticon->name.data());
+					continue;
+				}
+
+				if (ratio_j.is_number())
+				{
+					emoticon->ratio = ratio_j.get<float>();
+				}
+
+				const auto index = hash_string(emoticon->name.data()) & 0xFFFF;
+				if (emoticons_map[index] != nullptr)
+				{
+					utils::memory::free(emoticon);
+					console::error("[renderer::emoticons] hash collision on %s and %s\n", emoticon->name.data(), emoticons_map[index]->name.data());
+					continue;
+				}
+
+				emoticons_map[index] = emoticon;
+				emoticons_list.emplace_back(emoticon);
+			}
 		}
 	}
 
@@ -187,106 +318,6 @@ namespace renderer
 			{
 				matches.emplace_back(emo);
 			}
-		}
-	}
-
-	void load_emoticons()
-	{
-		const auto emoticon_list_data = utils::nt::load_resource(RESOURCE_EMOTICON_LIST);
-		auto data = nlohmann::json::parse(emoticon_list_data, nullptr, false);
-		if (data.is_discarded())
-		{
-			console::error("[renderer::emoticons] failed to load emoticon list\n");
-			return;
-		}
-
-		for (auto i = 0ull; i < data.size(); i++)
-		{
-			auto& entry_j = data[i];
-			if (!entry_j.is_object())
-			{
-				continue;
-			}
-
-			auto& name_j = entry_j["name"];
-			auto& texture_j = entry_j["texture"];
-			auto& game_j = entry_j["game"];
-			auto& flags_j = entry_j["flags"];
-			auto& color_j = entry_j["color"];
-			auto& uv_repeat_j = entry_j["uv_repeat"];
-			auto& uv_shift_j = entry_j["uv_shift"];
-			auto& ratio_j = entry_j["ratio"];
-
-			if (!name_j.is_string() || !texture_j.is_string() || !game_j.is_number_unsigned() || 
-				!flags_j.is_number_unsigned() || !color_j.is_array() || 
-				!uv_repeat_j.is_array() || !uv_shift_j.is_array())
-			{
-				continue;
-			}
-
-			auto game = game_j.get<std::uint32_t>();
-			const auto target_game = game::environment::is_tpp() ? emoticon_game_tpp : emoticon_game_mgo;
-			if (game != 0 && game != target_game)
-			{
-				continue;
-			}
-
-			auto emoticon = utils::memory::allocate<emoticon_t>();
-			emoticon->name = name_j.get<std::string>();
-			emoticon->flags = flags_j.get<std::uint32_t>();
-			emoticon->color[0] = color_j[0].get<float>();
-			emoticon->color[1] = color_j[1].get<float>();
-			emoticon->color[2] = color_j[2].get<float>();
-
-			if (color_j.size() == 4)
-			{
-				emoticon->color[3] = color_j[3].get<float>();
-			}
-			else
-			{
-				emoticon->color[3] = 1.f;
-			}
-
-			float uv_repeat[2]{};
-			float uv_shift[2]{};
-
-			uv_repeat[0] = uv_repeat_j[0].get<float>();
-			uv_repeat[1] = uv_repeat_j[1].get<float>();
-
-			uv_shift[0] = uv_shift_j[0].get<float>();
-			uv_shift[1] = uv_shift_j[1].get<float>();
-
-			const auto texture_name = texture_j.get<std::string>();
-			std::uint64_t texture_id{};
-			if (texture_name.starts_with("0x"))
-			{
-				texture_id = std::strtoull(texture_name.data(), nullptr, 16);
-			}
-			else
-			{
-				texture_id = game::fox::fs::PathCodeImpl_::FromString(texture_name.data());
-			}
-
-			if (!initialize_emoticon(emoticon, texture_id, uv_repeat, uv_shift))
-			{
-				console::error("[renderer::emoticons] emoticon %s has no texture\n", emoticon->name.data());
-				continue;
-			}
-
-			if (ratio_j.is_number())
-			{
-				emoticon->ratio = ratio_j.get<float>();
-			}
-
-			const auto index = hash_string(emoticon->name.data()) & 0xFFFF;
-			if (emoticons_map[index] != nullptr)
-			{
-				console::error("[renderer::emoticons] hash collision on %s and %s\n", emoticon->name.data(), emoticons_map[index]->name.data());
-				continue;
-			}
-
-			emoticons_map[index] = emoticon;
-			emoticons_list.emplace_back(emoticon);
 		}
 	}
 
