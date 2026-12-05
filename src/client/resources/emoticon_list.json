@@ -304,6 +304,146 @@
         ]
     },
     {
+        "name": "rainbow",
+        "texture": "emoticon_lgbtq.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "ratio": 1.2,
+        "uv_repeat": [
+            0.8,
+            0.8
+        ],
+        "uv_shift": [
+            0.1,
+            0.1
+        ]
+    },
+    {
+        "name": "lesbian",
+        "texture": "emoticon_lesbian.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "ratio": 1.2,
+        "uv_repeat": [
+            0.8,
+            0.8
+        ],
+        "uv_shift": [
+            0.1,
+            0.1
+        ]
+    },
+    {
+        "name": "gay",
+        "texture": "emoticon_gay.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "ratio": 1.2,
+        "uv_repeat": [
+            0.8,
+            0.8
+        ],
+        "uv_shift": [
+            0.1,
+            0.1
+        ]
+    },
+    {
+        "name": "bisexual",
+        "texture": "emoticon_bisexual.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "ratio": 1.2,
+        "uv_repeat": [
+            0.8,
+            0.8
+        ],
+        "uv_shift": [
+            0.1,
+            0.1
+        ]
+    },
+    {
+        "name": "transgender",
+        "texture": "emoticon_transgender.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "ratio": 1.2,
+        "uv_repeat": [
+            0.8,
+            0.8
+        ],
+        "uv_shift": [
+            0.1,
+            0.1
+        ]
+    },
+    {
+        "name": "nonbinary",
+        "texture": "emoticon_nonbinary.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "ratio": 1.2,
+        "uv_repeat": [
+            0.8,
+            0.8
+        ],
+        "uv_shift": [
+            0.1,
+            0.1
+        ]
+    },
+    {
+        "name": "asexual",
+        "texture": "emoticon_asexual.ftex",
+        "color": [
+            1,
+            1,
+            1
+        ],
+        "game": 0,
+        "flags": 5,
+        "ratio": 1.2,
+        "uv_repeat": [
+            0.8,
+            0.8
+        ],
+        "uv_shift": [
+            0.1,
+            0.1
+        ]
+    },
+    {
         "name": "heart",
         "texture": "0x1568536BA987038A",
         "game": 1,

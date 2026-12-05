@@ -88,9 +88,8 @@ namespace renderer
 				emoticon_t* emoticon = nullptr;
 				if (formatted && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
 				{
-					auto alpha = color != nullptr
-						? color[3]
-						: 1.f;
+					const auto current_color = instance->commandBuffer->shadowConstantRegister->buffers[3].vectors[1].vec;
+					auto alpha = current_color[3];
 					i += emoticon_length;
 
 					if (draw_emoticons)
@@ -245,9 +244,9 @@ namespace renderer
 				emoticon_t* emoticon = nullptr;
 				if (formatted && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
 				{
-					auto alpha = color != nullptr
-						? color[3]
-						: 1.f;
+					const auto current_color = instance->commandBuffer->shadowConstantRegister->buffers[3].vectors[1].vec;
+					auto alpha = current_color[3];
+
 					i += emoticon_length;
 
 					if (draw_emoticons)
