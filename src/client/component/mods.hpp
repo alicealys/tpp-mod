@@ -32,4 +32,6 @@ namespace mods
     void reload_language_block();
 
     void print_mount_points();
+
+    std::string get_hash_file_path(const std::string& file);
 }

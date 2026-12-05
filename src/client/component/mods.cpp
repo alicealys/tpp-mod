@@ -654,15 +654,6 @@ namespace mods
             }
         }
 
-        std::string get_hash_file_path(const std::string& file)
-        {
-            const auto path = std::filesystem::path(file);
-            const auto new_path = std::format("{}/cache/{}.hash", 
-                path.parent_path().generic_string(), 
-                path.filename().generic_string());
-            return new_path;
-        }
-
         void mod_download_update()
         {
             static auto prev_state = mod_download_state.state.load();
@@ -1189,6 +1180,15 @@ namespace mods
         }
 
         console::info("--------------------------\n");
+    }
+
+    std::string get_hash_file_path(const std::string& file)
+    {
+        const auto path = std::filesystem::path(file);
+        const auto new_path = std::format("{}/cache/{}.hash",
+            path.parent_path().generic_string(),
+            path.filename().generic_string());
+        return new_path;
     }
 
     class component final : public component_interface

@@ -639,10 +639,10 @@ namespace custom_maps
         }
 
         const auto map_path = format_usermap_path(map_info.name);
-        const auto map_hash_path = map_path + ".hash";
+        const auto map_hash_path = mods::get_hash_file_path(map_path);
 
         mods::mod_download_file_t file{};
-        file.path = std::format("usermaps/{}/{}.dat", map_info.name, map_info.name);
+        file.path = map_path;
         file.hash = map_info.hash;
         file.url = base_url + file.path;
 
