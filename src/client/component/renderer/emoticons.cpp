@@ -219,7 +219,9 @@ namespace renderer
 					emoticon->ratio = ratio_j.get<float>();
 				}
 
-				const auto index = hash_string(emoticon->name.data()) & 0xFFFF;
+				emoticon->hash = hash_string(emoticon->name.data());
+				const auto index = emoticon->hash & 0xFFFF;
+
 				if (emoticons_map[index] != nullptr)
 				{
 					utils::memory::free(emoticon);
@@ -243,7 +245,7 @@ namespace renderer
 			{
 				++len;
 				*emoticon = emoticons_map[hash & 0xFFFF];
-				return *emoticon != nullptr;
+				return *emoticon != nullptr && (*emoticon)->hash == hash;
 			}
 			else
 			{
@@ -266,7 +268,7 @@ namespace renderer
 			{
 				++len;
 				*emoticon = emoticons_map[hash & 0xFFFF];
-				return *emoticon != nullptr;
+				return *emoticon != nullptr && (*emoticon)->hash == hash;
 			}
 			else
 			{

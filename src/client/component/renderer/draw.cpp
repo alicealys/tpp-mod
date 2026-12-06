@@ -31,9 +31,9 @@ namespace renderer
 			set_perspective(instance, params);
 		}
 
-		float add_string_custom(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const char* text, int length, float base_height, float* color,
-			float& offset_x, float& offset_y, float start_x, float start_y, bool word_wrapping = false, float line_width = 0.f, int caret_index = -1, 
-			bool formatted = true, bool draw_emoticons = true)
+		float add_string_custom(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const char* text, int length, float base_height,
+			float& offset_x, float& offset_y, float start_x, float start_y, float line_width = 0.f, int caret_index = -1, 
+			unsigned int flags = 0u)
 		{
 			if (length < 0)
 			{
@@ -41,20 +41,18 @@ namespace renderer
 			}
 
 			game::Vectormath::Aos::Vector4 color_vec{};
-			if (color != nullptr)
-			{
-				color_vec.values[0] = color[0];
-				color_vec.values[1] = color[1];
-				color_vec.values[2] = color[2];
-				color_vec.values[3] = 0.f;
-			}
-			else
-			{
-				color_vec.values[0] = 1.f;
-				color_vec.values[1] = 1.f;
-				color_vec.values[2] = 1.f;
-				color_vec.values[3] = 0.f;
-			}
+			color_vec.values[0] = 1.f;
+			color_vec.values[1] = 1.f;
+			color_vec.values[2] = 1.f;
+			color_vec.values[3] = 0.f;
+
+			const auto current_color = instance->commandBuffer->shadowConstantRegister->buffers[3].vectors[1].vec;
+
+			float color[4]{};
+			color[0] = current_color[0];
+			color[1] = current_color[1];
+			color[2] = current_color[2];
+			color[3] = current_color[3];
 
 			auto result_width = 0.f;
 
@@ -71,36 +69,33 @@ namespace renderer
 				const auto height = base_height * 1.f;
 				const auto width = 1.f * height;
 
-				if (word_wrapping && offset_x + glyph_info->metrics.f9 * width >= line_width)
+				if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph_info->metrics.f9 * width >= line_width)
 				{
 					result_width = 0.f;
 					offset_x = 0.f;
 					offset_y += height;
 				}
 
-				if (formatted && text[i] == '^' && get_color_code(text[i + 1], color_vec.values))
+				if ((flags & text_flag_unformatted) == 0 && text[i] == '^' && get_color_code(text[i + 1], color))
 				{
 					++i;
+					if ((flags & text_flag_outline) == 0)
+					{
+						set_color(instance, color);
+					}
 					continue;
 				}
 
 				auto emoticon_length = 0u;
 				emoticon_t* emoticon = nullptr;
-				if (formatted && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
+				if ((flags & text_flag_unformatted) == 0 && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
 				{
-					const auto current_color = instance->commandBuffer->shadowConstantRegister->buffers[3].vectors[1].vec;
-					auto alpha = current_color[3];
 					i += emoticon_length;
 
-					if (draw_emoticons)
+					if ((flags & text_flag_outline) == 0)
 					{
-						float emoticon_color[4]{};
-						emoticon_color[0] = color_vec.values[0];
-						emoticon_color[1] = color_vec.values[1];
-						emoticon_color[2] = color_vec.values[2];
-						emoticon_color[3] = alpha;
 						const auto force_color = (emoticon->flags & emoticon_flag_force_color) != 0;
-						draw_emoticon(instance, emoticon, start_x + offset_x, start_y + offset_y, height, alpha, force_color, emoticon_color);
+						draw_emoticon(instance, emoticon, start_x + offset_x, start_y + offset_y, height, color[3], force_color, color);
 					}
 
 					offset_x += emoticon->ratio * height;
@@ -187,9 +182,9 @@ namespace renderer
 			return result_width;
 		}
 
-		float add_wstring_custom(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const wchar_t* text, int length, float base_height, float* color,
-			float& offset_x, float& offset_y, float start_x, float start_y, bool word_wrapping = false, float line_width = 0.f, int caret_index = -1, 
-			bool formatted = true, bool draw_emoticons = true)
+		float add_wstring_custom(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const wchar_t* text, int length, float base_height,
+			float& offset_x, float& offset_y, float start_x, float start_y, float line_width = 0.f, int caret_index = -1, 
+			unsigned int flags = 0u)
 		{
 			if (length < 0)
 			{
@@ -197,20 +192,18 @@ namespace renderer
 			}
 
 			game::Vectormath::Aos::Vector4 color_vec{};
-			if (color != nullptr)
-			{
-				color_vec.values[0] = color[0];
-				color_vec.values[1] = color[1];
-				color_vec.values[2] = color[2];
-				color_vec.values[3] = 0.f;
-			}
-			else
-			{
-				color_vec.values[0] = 1.f;
-				color_vec.values[1] = 1.f;
-				color_vec.values[2] = 1.f;
-				color_vec.values[3] = 0.f;
-			}
+			color_vec.values[0] = 1.f;
+			color_vec.values[1] = 1.f;
+			color_vec.values[2] = 1.f;
+			color_vec.values[3] = 0.f;
+
+			const auto current_color = instance->commandBuffer->shadowConstantRegister->buffers[3].vectors[1].vec;
+
+			float color[4]{};
+			color[0] = current_color[0];
+			color[1] = current_color[1];
+			color[2] = current_color[2];
+			color[3] = current_color[3];
 
 			auto result_width = 0.f;
 
@@ -227,37 +220,33 @@ namespace renderer
 				const auto height = base_height * 1.f;
 				const auto width = 1.f * height;
 
-				if (word_wrapping && offset_x + glyph_info->metrics.f9 * width >= line_width)
+				if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph_info->metrics.f9 * width >= line_width)
 				{
 					result_width = 0.f;
 					offset_x = 0.f;
 					offset_y += height;
 				}
 
-				if (formatted && text[i] == '^' && get_color_code(text[i + 1], color_vec.values))
+				if ((flags & text_flag_unformatted) == 0 && text[i] == '^' && get_color_code(text[i + 1], color))
 				{
 					++i;
+					if ((flags & text_flag_outline) == 0)
+					{
+						set_color(instance, color);
+					}
 					continue;
 				}
 
 				auto emoticon_length = 0u;
 				emoticon_t* emoticon = nullptr;
-				if (formatted && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
+				if ((flags & text_flag_unformatted) == 0 && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
 				{
-					const auto current_color = instance->commandBuffer->shadowConstantRegister->buffers[3].vectors[1].vec;
-					auto alpha = current_color[3];
-
 					i += emoticon_length;
 
-					if (draw_emoticons)
+					if ((flags & text_flag_outline) == 0)
 					{
-						float emoticon_color[4]{};
-						emoticon_color[0] = color_vec.values[0];
-						emoticon_color[1] = color_vec.values[1];
-						emoticon_color[2] = color_vec.values[2];
-						emoticon_color[3] = alpha;
 						const auto force_color = (emoticon->flags & emoticon_flag_force_color) != 0;
-						draw_emoticon(instance, emoticon, start_x + offset_x, start_y + offset_y, height, alpha, force_color, emoticon_color);
+						draw_emoticon(instance, emoticon, start_x + offset_x, start_y + offset_y, height, color[3], force_color, color);
 					}
 
 					offset_x += emoticon->ratio * height;
@@ -345,8 +334,8 @@ namespace renderer
 		}
 
 		float draw_text_internal(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const char* text, float height, float x, float y, float* color, 
-			float display_width, float display_height, float scroll_x, float scroll_y, bool word_wrapping, int caret_index, 
-			bool formatted, bool draw_emoticons, params_t* params)
+			float display_width, float display_height, float scroll_x, float scroll_y, int caret_index, 
+			const unsigned int flags, params_t* params)
 		{
 			set_position(instance, 0.f, 0.f);
 			set_other_params(instance, params);
@@ -383,8 +372,8 @@ namespace renderer
 			auto offset_x = 0.f;
 			auto offset_y = 0.f;
 
-			const auto width = add_string_custom(instance, text, -1, height, nullptr, offset_x, offset_y,
-				start_x, start_y, word_wrapping, display_width, caret_index, formatted, draw_emoticons);
+			const auto width = add_string_custom(instance, text, -1, height, offset_x, offset_y,
+				start_x, start_y, display_width, caret_index, flags);
 			if (has_stencil)
 			{
 				remove_stencil(instance);
@@ -394,8 +383,7 @@ namespace renderer
 		}
 
 		float draw_wtext_internal(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const wchar_t* text, float height, float x, float y, float* color,
-			float display_width, float display_height, float scroll_x, float scroll_y, bool word_wrapping, int caret_index, 
-			bool formatted, bool draw_emoticons, params_t* params)
+			float display_width, float display_height, float scroll_x, float scroll_y, int caret_index, unsigned int flags, params_t* params)
 		{
 			set_position(instance, 0.f, 0.f);
 			set_other_params(instance, params);
@@ -430,8 +418,8 @@ namespace renderer
 			auto offset_x = 0.f;
 			auto offset_y = 0.f;
 
-			const auto width = add_wstring_custom(instance, text, -1, height, nullptr, offset_x, offset_y,
-				start_x, start_y, word_wrapping, display_width, caret_index, formatted, draw_emoticons);
+			const auto width = add_wstring_custom(instance, text, -1, height, offset_x, offset_y,
+				start_x, start_y, display_width, caret_index, flags);
 			if (has_stencil)
 			{
 				remove_stencil(instance);
@@ -542,11 +530,14 @@ namespace renderer
 				}
 			}
 
-			float white_color[4]{};
-			white_color[0] = 1.f;
-			white_color[1] = 1.f;
-			white_color[2] = 1.f;
-			white_color[3] = 1.f;
+			const auto current_color = instance->commandBuffer->shadowConstantRegister->buffers[3].vectors[1].vec;
+			const auto is_black = (current_color[0] * current_color[1] * current_color[2]) <= 0.f;
+
+			float color[4]{};
+			color[0] = current_color[0];
+			color[1] = current_color[1];
+			color[2] = current_color[2];
+			color[3] = current_color[3];
 
 			for (auto i = 0; i < custom_metrics->str_len; i++)
 			{
@@ -558,17 +549,18 @@ namespace renderer
 				const auto c_next = custom_metrics->string[i + 1];
 				const auto glyph_info = &font_data.wide_char_glyphs[c];
 
-				const auto current_color = instance->commandBuffer->shadowConstantRegister->buffers[3].vectors[1].vec;
-				const auto product = current_color[0] * current_color[1] * current_color[2];
+				// only set color if current color isn't black (hack for text outline)
+				// reset base color (set_color) to white when we get a new color so they dont multiply (also hacky)
 
 				float new_color[4]{};
 				if (c == '^' && get_color_code(static_cast<wchar_t>(c_next), new_color))
 				{
-					if (product > 0.f)
+					if (!is_black)
 					{
-						current_color[0] = new_color[0];
-						current_color[1] = new_color[1];
-						current_color[2] = new_color[2];
+						color[0] = new_color[0];
+						color[1] = new_color[1];
+						color[2] = new_color[2];
+						set_color(instance, color);
 					}
 
 					++i;
@@ -581,7 +573,7 @@ namespace renderer
 				{
 					i += emoticon_length;
 					const auto force_color = (emoticon->flags & emoticon_flag_force_color) != 0;
-					draw_emoticon(instance, emoticon, offset_x, offset_y, height, current_color[3], force_color);
+					draw_emoticon(instance, emoticon, offset_x, offset_y, height, color[3], force_color, color);
 					offset_x += emoticon->ratio * height;
 					continue;
 				}
@@ -660,8 +652,8 @@ namespace renderer
 		}
 	}
 
-	float calc_text_width(const char* text, float height, bool formatted, bool word_wrapping, 
-		float line_width, int* line_count, int caret_index, int max_len)
+	float calc_text_width(const char* text, float height, unsigned int flags, float line_width,
+		int* line_count, int caret_index, int max_len)
 	{
 		if (text == nullptr)
 		{
@@ -684,7 +676,7 @@ namespace renderer
 			const auto char_idx = static_cast<std::uint16_t>(ascii_to_wchar(text[i]));
 			const auto glyph = &font_data.wide_char_glyphs[char_idx];
 
-			if (formatted && text[i] == '^' && get_color_code(text[i + 1], nullptr))
+			if ((flags & text_flag_unformatted) == 0 && text[i] == '^' && get_color_code(text[i + 1], nullptr))
 			{
 				++i;
 				continue;
@@ -692,7 +684,7 @@ namespace renderer
 
 			auto emoticon_length = 0u;
 			emoticon_t* emoticon = nullptr;
-			if (formatted && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
+			if ((flags & text_flag_unformatted) == 0 && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
 			{
 				i += emoticon_length;
 				offset_x += height * emoticon->ratio;
@@ -704,7 +696,7 @@ namespace renderer
 				continue;
 			}
 
-			if (word_wrapping && offset_x + glyph->metrics.f9 * width >= line_width)
+			if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph->metrics.f9 * width >= line_width)
 			{
 				prev_offset = std::max(prev_offset, offset_x);
 				offset_x = 0.f;
@@ -733,8 +725,8 @@ namespace renderer
 		return std::max(prev_offset, offset_x);
 	}
 
-	float calc_text_width(const wchar_t* text, float height, bool formatted, bool word_wrapping,
-		float line_width, int* line_count, int caret_index, int max_len)
+	float calc_text_width(const wchar_t* text, float height, unsigned int flags, float line_width,
+		int* line_count, int caret_index, int max_len)
 	{
 		if (text == nullptr)
 		{
@@ -757,7 +749,7 @@ namespace renderer
 			const auto char_idx = static_cast<std::uint16_t>(text[i]);
 			const auto glyph = &font_data.wide_char_glyphs[char_idx];
 
-			if (formatted && text[i] == '^' && get_color_code(text[i + 1], nullptr))
+			if ((flags & text_flag_unformatted) == 0 && text[i] == '^' && get_color_code(text[i + 1], nullptr))
 			{
 				++i;
 				continue;
@@ -765,7 +757,7 @@ namespace renderer
 
 			auto emoticon_length = 0u;
 			emoticon_t* emoticon = nullptr;
-			if (formatted && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
+			if ((flags & text_flag_unformatted) == 0 && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
 			{
 				i += emoticon_length;
 				offset_x += height * emoticon->ratio;
@@ -777,7 +769,7 @@ namespace renderer
 				continue;
 			}
 
-			if (word_wrapping && offset_x + glyph->metrics.f9 * width >= line_width)
+			if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph->metrics.f9 * width >= line_width)
 			{
 				prev_offset = std::max(prev_offset, offset_x);
 				offset_x = 0.f;
@@ -807,35 +799,35 @@ namespace renderer
 	}
 
 	float draw_text(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const char* text, float height, 
-		float x, float y, float* color, float* outline_color, bool formatted, float display_width, float display_height, 
-		float scroll_x, float scroll_y, bool word_wrapping, int caret_index, params_t* params)
+		float x, float y, float* color, float* outline_color, unsigned int flags, float display_width, float display_height,
+		float scroll_x, float scroll_y, int caret_index, params_t* params)
 	{
 		if (outline_color != nullptr)
 		{
 			draw_text_internal(instance, text, height, x + 0.5f, y + 0.5f, outline_color, display_width,
-				display_height, scroll_x, scroll_y, word_wrapping, caret_index, formatted, false, params);
+				display_height, scroll_x, scroll_y, caret_index, flags | text_flag_outline, params);
 		}
 
 		return draw_text_internal(instance, text, height, x, y, color, display_width, display_height, 
-			scroll_x, scroll_y, word_wrapping, caret_index, formatted, true, params);
+			scroll_x, scroll_y, caret_index, flags, params);
 	}
 
 	float draw_text(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const wchar_t* text, float height,
-		float x, float y, float* color, float* outline_color, bool formatted, float display_width, float display_height,
-		float scroll_x, float scroll_y, bool word_wrapping, int caret_index, params_t* params)
+		float x, float y, float* color, float* outline_color, unsigned int flags, float display_width, float display_height,
+		float scroll_x, float scroll_y, int caret_index, params_t* params)
 	{
 		if (outline_color != nullptr)
 		{
 			draw_wtext_internal(instance, text, height, x + 0.5f, y + 0.5f, outline_color, display_width, 
-				display_height, scroll_x, scroll_y, word_wrapping, caret_index, formatted, false, params);
+				display_height, scroll_x, scroll_y, caret_index, flags | text_flag_outline, params);
 		}
 
 		return draw_wtext_internal(instance, text, height, x, y, color, display_width, display_height, 
-			scroll_x, scroll_y, word_wrapping, caret_index, formatted, true, params);
+			scroll_x, scroll_y, caret_index, flags, params);
 	}
 
 	float draw_text_with_cursor(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const char* text, int cursor,
-		float height, float x, float y, float* color, float* outline_color, bool formatted, float display_width, params_t* params)
+		float height, float x, float y, float* color, float* outline_color, unsigned int flags, float display_width, params_t* params)
 	{
 		static char buffer[0x2000]{};
 		std::memset(buffer, 0, sizeof(buffer));
@@ -864,8 +856,8 @@ namespace renderer
 			max_cursor = 0;
 		}
 
-		const auto text_width = calc_text_width(buffer, height, formatted, false, 0.f, nullptr, caret_index, -1);
-		const auto text_width_to_cursor = calc_text_width(buffer, height, formatted, false, 0.f, nullptr, caret_index, max_cursor);
+		const auto text_width = calc_text_width(buffer, height, flags, 0.f, nullptr, caret_index, -1);
+		const auto text_width_to_cursor = calc_text_width(buffer, height, flags, 0.f, nullptr, caret_index, max_cursor);
 
 		if (text_width > display_width)
 		{
@@ -877,11 +869,11 @@ namespace renderer
 			}
 		}
 
-		return draw_text(instance, buffer, height, x, y, color, outline_color, formatted, display_width, display_width, scroll_x, 0.f, false, caret_index, params);
+		return draw_text(instance, buffer, height, x, y, color, outline_color, flags, display_width, display_width, scroll_x, 0.f, caret_index, params);
 	}
 
 	float draw_text_with_cursor(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const wchar_t* text, int cursor,
-		float height, float x, float y, float* color, float* outline_color, bool formatted, float display_width, params_t* params)
+		float height, float x, float y, float* color, float* outline_color, unsigned int flags, float display_width, params_t* params)
 	{
 		static wchar_t buffer[0x2000]{};
 		std::memset(buffer, 0, sizeof(buffer));
@@ -910,8 +902,8 @@ namespace renderer
 			max_cursor = 0;
 		}
 
-		const auto text_width = calc_text_width(buffer, height, formatted, false, 0.f, nullptr, caret_index, -1);
-		const auto text_width_to_cursor = calc_text_width(buffer, height, formatted, false, 0.f, nullptr, caret_index, max_cursor);
+		const auto text_width = calc_text_width(buffer, height, flags, 0.f, nullptr, caret_index, -1);
+		const auto text_width_to_cursor = calc_text_width(buffer, height, flags, 0.f, nullptr, caret_index, max_cursor);
 
 		if (text_width > display_width)
 		{
@@ -923,7 +915,7 @@ namespace renderer
 			}
 		}
 
-		draw_text(instance, buffer, height, x, y, color, outline_color, formatted, display_width, display_width, scroll_x, 0.f, false, caret_index, params);
+		draw_text(instance, buffer, height, x, y, color, outline_color, flags, display_width, display_width, scroll_x, 0.f, caret_index, params);
 		return text_width_to_cursor;
 	}
 

@@ -233,7 +233,7 @@ namespace text_chat::ui
 				if (pos_y * chat_settings.chat_direction <= y * chat_settings.chat_direction)
 				{
 					renderer::draw_text(r, message.buffer, chat_settings.font_height, x + chat_settings.margin, pos_y,
-						color, color_outline, true, display_width, 0.f, 0.f, 0.f, true);
+						color, color_outline, renderer::text_flag_word_wrapping, display_width);
 				}
 			}
 			
@@ -312,10 +312,10 @@ namespace text_chat::ui
 
 			const auto max_width = chat_settings.width - chat_settings.margin * 2.f;
 			renderer::draw_text_with_cursor(r, state.input, state.cursor, chat_settings.font_height,
-				x + chat_settings.margin, y + 1.f, color, color_outline, true, max_width);
+				x + chat_settings.margin, y + 1.f, color, color_outline, 0u, max_width);
 
-			const auto emoticon_offset = renderer::calc_text_width(state.input, chat_settings.font_height,
-				true, false, 0.f, nullptr, -1, state.emoticon_char_index);
+			const auto emoticon_offset = renderer::calc_text_width(state.input, chat_settings.font_height, 
+				0u, 0.f, nullptr, -1, state.emoticon_char_index);
 
 			return std::min(max_width, emoticon_offset);
 		}
@@ -393,7 +393,8 @@ namespace text_chat::ui
 				char buffer[0x100]{};
 				_snprintf_s(buffer, sizeof(buffer), sizeof(buffer), ":%s:", match->name.data());
 
-				renderer::draw_text(r, buffer, height, offset_x + emoticon_width + chat_settings.margin, offset_y, text_color, nullptr, false);
+				renderer::draw_text(r, buffer, height, offset_x + emoticon_width + chat_settings.margin, offset_y, text_color, nullptr, 
+					renderer::text_flag_unformatted);
 				offset_y += height + chat_settings.margin;
 			}
 		}
@@ -482,7 +483,8 @@ namespace text_chat::ui
 
 			const auto display_width = chat_settings.width - chat_settings.margin * 2.f - chat_settings.scrollbar_width;
 			message.lines = 1;
-			message.width = renderer::calc_text_width(message.buffer, chat_settings.font_height, true, true, display_width, &message.lines);
+			message.width = renderer::calc_text_width(message.buffer, chat_settings.font_height, 
+				renderer::text_flag_word_wrapping, display_width, &message.lines);
 
 			if (play_sound)
 			{

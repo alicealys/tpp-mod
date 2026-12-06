@@ -65,9 +65,15 @@ namespace lui
 
 		auto buffer = this->buffer_.data();
 
+		auto flags = 0u;
+		if (!this->formatted_)
+		{
+			flags |= ::renderer::text_flag_unformatted;
+		}
+
 		const auto cursor_width = ::renderer::calc_text_width("_", state.height);
-		const auto text_width = ::renderer::calc_text_width(buffer, state.height, this->formatted_, false, 0.f, nullptr, this->cursor_);
-		const auto hint_text_width = ::renderer::calc_text_width(this->hint_text_.data(), state.height, this->formatted_, false, 0.f, nullptr, this->cursor_);
+		const auto text_width = ::renderer::calc_text_width(buffer, state.height, flags, 0.f, nullptr, this->cursor_);
+		const auto hint_text_width = ::renderer::calc_text_width(this->hint_text_.data(), state.height, flags, 0.f, nullptr, this->cursor_);
 
 		auto x = draw_info.rect.left;
 		auto hint_x = x;
@@ -108,19 +114,19 @@ namespace lui
 
 		if (buffer[0] == 0)
 		{
-			renderer::add_draw_text(this->hint_text_.data(), state.height, hint_x, y, hint_color, outline_color, this->formatted_,
-				width, height, false, false, &renderer_params);
+			renderer::add_draw_text(this->hint_text_.data(), state.height, hint_x, y, hint_color, outline_color, flags,
+				width, height, false, &renderer_params);
 		}
 
 		if (this->has_focus())
 		{
-			renderer::add_draw_text_with_cursor(buffer, state.height, x, y, color, outline_color, this->formatted_,
+			renderer::add_draw_text_with_cursor(buffer, state.height, x, y, color, outline_color, flags,
 				width, this->cursor_, &renderer_params);
 		}
 		else
 		{
-			renderer::add_draw_text(buffer, state.height, x, y, color, outline_color, this->formatted_,
-				width, height, false, false, &renderer_params);
+			renderer::add_draw_text(buffer, state.height, x, y, color, outline_color, flags,
+				width, height, false, &renderer_params);
 		}
 	}
 

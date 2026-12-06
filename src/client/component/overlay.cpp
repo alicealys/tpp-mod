@@ -214,12 +214,12 @@ namespace overlay
 
 			const auto fps_text = utils::string::va("%i", fps);
 
-			const auto fps_value_width = renderer::calc_text_width(fps_text, font_size);
-			const auto fps_label_width = renderer::calc_text_width("fps: ", font_size);
+			const auto fps_value_width = renderer::calc_text_width(fps_text, font_size, renderer::text_flag_unformatted);
+			const auto fps_label_width = renderer::calc_text_width("fps: ", font_size, renderer::text_flag_unformatted);
 			const auto fps_width = fps_label_width + fps_value_width;
 
-			const auto ping_value_width = renderer::calc_text_width(ping_text, font_size);
-			const auto ping_label_width = renderer::calc_text_width("ping: ", font_size);
+			const auto ping_value_width = renderer::calc_text_width(ping_text, font_size, renderer::text_flag_unformatted);
+			const auto ping_label_width = renderer::calc_text_width("ping: ", font_size, renderer::text_flag_unformatted);
 			const auto ping_width = ping_label_width + ping_value_width;
 
 			if (ping_width == 0.f && fps_width == 0.f)
@@ -254,8 +254,8 @@ namespace overlay
 			if (draw_fps)
 			{
 				offset_x -= fps_width;
-				renderer::draw_text(instance, "fps:", font_size, offset_x, text_y, color_text, color_outline);
-				renderer::draw_text(instance, utils::string::va("%i", fps), font_size, offset_x + fps_label_width, text_y, fps_color, color_outline);
+				renderer::draw_text(instance, "fps:", font_size, offset_x, text_y, color_text, color_outline, renderer::text_flag_unformatted);
+				renderer::draw_text(instance, utils::string::va("%i", fps), font_size, offset_x + fps_label_width, text_y, fps_color, color_outline, renderer::text_flag_unformatted);
 			}
 
 			if (ping_text != nullptr)
@@ -265,8 +265,8 @@ namespace overlay
 				{
 					offset_x -= margin;
 				}
-				renderer::draw_text(instance, "ping:", font_size, offset_x, text_y, color_text, color_outline);
-				renderer::draw_text(instance, ping_text, font_size, offset_x + ping_label_width, text_y, ping_color, color_outline);
+				renderer::draw_text(instance, "ping:", font_size, offset_x, text_y, color_text, color_outline, renderer::text_flag_unformatted);
+				renderer::draw_text(instance, ping_text, font_size, offset_x + ping_label_width, text_y, ping_color, color_outline, renderer::text_flag_unformatted);
 			}
 		}
 

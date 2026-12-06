@@ -23,6 +23,7 @@ namespace renderer
 
 	struct emoticon_t
 	{
+		std::uint32_t hash;
 		std::string name;
 		std::uint32_t flags;
 		game::fox::gr::Material* material{};

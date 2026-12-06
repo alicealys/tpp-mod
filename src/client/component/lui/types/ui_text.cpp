@@ -83,12 +83,23 @@ namespace lui
 			? draw_info.rect.bottom - draw_info.rect.top
 			: 0.f;
 
+		auto flags = 0u;
+		if (!this->formatted_)
+		{
+			flags |= ::renderer::text_flag_unformatted;
+		}
+
+		if (this->use_word_wrapping_)
+		{
+			flags |= ::renderer::text_flag_word_wrapping;
+		}
+
 		::renderer::params_t renderer_params{};
 		renderer_params.rotation = draw_info.rotation;
 		std::memcpy(&renderer_params.perspective, &draw_info.perspective, sizeof(renderer_params.perspective));
 
-		renderer::add_draw_text(text, state.height, x, y, color, nullptr, this->formatted_,
-			display_width, display_height, this->use_word_wrapping_, true, &renderer_params);
+		renderer::add_draw_text(text, state.height, x, y, color, nullptr, flags,
+			display_width, display_height, true, &renderer_params);
 	}
 
 
@@ -159,8 +170,19 @@ namespace lui
 		renderer_params.rotation = draw_info.rotation;
 		std::memcpy(&renderer_params.perspective, &draw_info.perspective, sizeof(renderer_params.perspective));
 
-		renderer::add_draw_text(text, state.height, x, y, color, outline_color, this->formatted_, 
-			display_width, display_height, this->use_word_wrapping_, false, &renderer_params);
+		auto flags = 0u;
+		if (!this->formatted_)
+		{
+			flags |= ::renderer::text_flag_unformatted;
+		}
+
+		if (this->use_word_wrapping_)
+		{
+			flags |= ::renderer::text_flag_word_wrapping;
+		}
+
+		renderer::add_draw_text(text, state.height, x, y, color, outline_color, flags,
+			display_width, display_height, false, &renderer_params);
 	}
 
 	void ui_text::set_text(const std::string& text)

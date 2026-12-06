@@ -288,7 +288,7 @@ namespace renderer
 				if (c[0] == emoticon_sep_char && get_emoticon(reinterpret_cast<const char*>(&c[1]), emoticon_length, &emoticon))
 				{
 					c += emoticon_length;
-					++idx;
+					idx += static_cast<int>(std::ceilf(emoticon->ratio)) * 2 + 1;
 					continue;
 				}
 

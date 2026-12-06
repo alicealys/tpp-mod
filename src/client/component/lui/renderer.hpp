@@ -38,8 +38,7 @@ namespace lui::renderer
 		float outline_color[4];
 		float display_width;
 		float display_height;
-		bool formatted;
-		bool use_word_wrapping;
+		unsigned int flags;
 		bool artist_font;
 	};
 
@@ -49,16 +48,16 @@ namespace lui::renderer
 		float outline_color[4];
 		float display_width;
 		int cursor;
-		bool formatted;
+		unsigned int flags;
 	};
 
 	void add_draw_material(const std::uint32_t material, float x, float y, float width, float height, float* color, ::renderer::params_t* params);
 
 	void add_draw_text(const char* text, float height, float x, float y, float* color, float* outline_color, 
-		bool formatted, float display_width, float display_height, bool use_word_wrapping, bool artist_font, ::renderer::params_t* params);
+		unsigned int flags, float display_width, float display_height, bool artist_font, ::renderer::params_t* params);
 
 	void add_draw_text_with_cursor(const char* text, float height, float x, float y, float* color, float* outline_color,
-		bool formatted, float display_width, int cursor, ::renderer::params_t* params);
+		unsigned int flags, float display_width, int cursor, ::renderer::params_t* params);
 
 	void init();
 	void init_draw();
