@@ -3,146 +3,98 @@
 
 #include "main.hpp"
 #include "input.hpp"
-#include "flow_manager.hpp"
-#include "scripting.hpp"
 #include "renderer.hpp"
+#include "modules.hpp"
+
+#include "utils/entity.hpp"
+#include "utils/script.hpp"
+
+#include "types/ui_element.hpp"
+#include "types/ui_image.hpp"
+#include "types/ui_text.hpp"
+#include "types/ui_button.hpp"
+#include "types/ui_timer.hpp"
+#include "types/ui_text_input.hpp"
+#include "types/ui_list.hpp"
 
 #include "../command.hpp"
 #include "../scheduler.hpp"
 
 namespace lui
 {
-	std::vector<std::weak_ptr<ui_element>> element_list;
-
 	namespace
 	{
-		std::atomic_bool restart_requested = true;
-		std::vector<std::function<void()>> modules;
+		std::atomic_bool restart_requested = false;
+		std::atomic_bool reload_requested = true;
 
-		ui_element_ptr create_root_element()
-		{
-			auto root = ui_element::create();
-			root->set_id("uiroot");
-			element_state_t state{};
-			state.position.anchor = ANCHOR_ALL;
-			root->register_animation_state("default", state);
-			root->animate_to_state("default");
-			return root;
-		}
-
-		void cleanup_elements()
-		{
-			auto& root = get_root_element();
-			for (auto i = element_list.begin(); i != element_list.end(); )
-			{
-				if (i->expired())
-				{
-					i = element_list.erase(i);
-					continue;
-				}
-
-				if (i->lock() == root)
-				{
-					++i;
-					continue;
-				}
-
-				auto element = i->lock();
-				if (element->get_parent() == nullptr)
-				{
-					element->close();
-					++i;
-					continue;
-				}
-
-				++i;
-			}
-		}
-
-		void stop()
-		{
-			auto& root_element = get_root_element();
-			if (root_element != nullptr)
-			{
-				root_element->close();
-			}
-
-			for (auto& element : element_list)
-			{
-				if (!element.expired())
-				{
-					element.lock()->close(true);
-				}
-			}
-
-			element_list.clear();
-			flow_manager::reset();
-
-			scripting::stop();
-		}
-
-		void initialize()
-		{
-			stop();
-
-			get_root_element() = create_root_element();
-
-			for (const auto& module : modules)
-			{
-				module();
-			}
-
-			scripting::start();
-		}
-
-		void draw_root()
-		{
-			draw_info_t draw_info{};
-			draw_info.rect.left = 0.f;
-			draw_info.rect.top = 0.f;
-			draw_info.rect.right = 1280.f;
-			draw_info.rect.bottom = 720.f;
-			draw_info.alpha = 1.f;
-			draw_info.perspective.params[0] = 1.f;
-			draw_info.perspective.params[1] = 0.f;
-			draw_info.perspective.params[2] = 0.f;
-			draw_info.perspective.params[3] = 0.f;
-			draw_info.perspective.params[4] = 0.f;
-
-			get_root_element()->draw(draw_info);
-		}
+		vars::var_ptr lui_enabled;
 
 		void update_ui()
 		{
+			const auto lock = utils::lua::acquire_lock();
+
 			if (restart_requested)
 			{
-				initialize();
+				modules::reload_scripts();
 				restart_requested = false;
 			}
 
-			cleanup_elements();
-			flow_manager::update();
+			if (reload_requested)
+			{
+				modules::reload_ui(lock->get_lua());
+				reload_requested = false;
+			}
+
 			input::update();
-			draw_root();
+			modules::run_frame(lock->get_lua());
 			input::post_update();
-			scripting::run_frame();
+		}
+
+		int l_register_module(game::lua::lua_State* state)
+		{
+			if (game::lua::lua_type(state, 1) != 4)
+			{
+				game::lua::luaL_error(state, "RegisterModule: Invalid arguments - Usage: RegisterModule(script: string, priority: int)");
+				return 0;
+			}
+
+			const auto path = game::lua::lua_tolstring(state, 1, nullptr);
+
+			if (game::lua::lua_gettop(state) >= 2 && game::lua::lua_type(state, 2) == 3)
+			{
+				const auto priority = game::lua::lua_tointeger(state, 2);
+				modules::register_module(path, priority);
+			}
+			else
+			{
+				modules::register_module(path);
+			}
+
+			return 0;
 		}
 	}
 
-	ui_element_ptr& get_root_element()
+	void bind_lua(game::fox::Lua* lua)
 	{
-		static ui_element_ptr root;
-		return root;
-	}
+		if (!lui_enabled->current.enabled())
+		{
+			return;
+		}
 
-	void register_module(const std::function<void()>& module)
-	{
-		modules.emplace_back(module);
-	}
+		ui_element::export_scripts(lua);
+		ui_image::export_scripts(lua);
+		ui_text::export_scripts(lua);
+		ui_button::export_scripts(lua);
+		ui_timer::export_scripts(lua);
+		ui_text_input::export_scripts(lua);
+		ui_list::export_scripts(lua);
 
-	void track_element(const std::weak_ptr<ui_element>& element)
-	{
-		element_list.emplace_back(element);
+		const auto bind = game::luaext::lua_bind_start(lua->state, "LUI", 0, 0, 1);
+		if (bind)
+		{
+			game::luaext::lua_bind_closure(bind, "RegisterModule", l_register_module, 1, 0, 0);
+			game::luaext::lua_bind_end(bind, 0, 0, 0);
+		}
 	}
 
 	class component final : public component_interface
@@ -153,31 +105,52 @@ namespace lui
 			return !game::environment::is_dedi();
 		}
 
-		void post_load() override
+		void pre_load() override
 		{
+			lui_enabled = vars::register_bool("lui_enable", false, 
+				vars::var_flag_saved | vars::var_flag_latched, "enable LUI framework");
+		}
+
+		void start() override
+		{
+			if (!lui_enabled->current.enabled())
+			{
+				return;
+			}
+
 			command::add("lui_restart", []()
 			{
 				restart_requested = true;
+				reload_requested = true;
 			});
 
-			scheduler::loop(update_ui, scheduler::main);
-			flow_manager::load();
-			renderer::init();
+			command::add("lui_reload", []()
+			{
+				reload_requested = true;
+			});
 		}
 
 		void game_initialized()
 		{
-			renderer::init_draw();
+			if (!lui_enabled->current.enabled())
+			{
+				return;
+			}
+
+			modules::initialize();
+			scheduler::loop(update_ui, scheduler::main);
 		}
 
 		void end() override
 		{
-			stop();
-			renderer::end();
+			if (!lui_enabled->current.enabled())
+			{
+				return;
+			}
+
+			modules::stop();
 		}
 	};
 }
 
-#ifdef DEBUG
 REGISTER_COMPONENT(lui::component)
-#endif

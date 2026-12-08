@@ -293,7 +293,7 @@ namespace overlay
 			renderer::draw_text(instance, text, font_size, x - ping_value_width, y, color, color_outline);
 		}
 
-		void draw_overlay(game::fox::gr::dg::plugins::Draw2DRenderer* instance)
+		void draw_overlay(renderer::draw2d_t*, game::fox::gr::dg::plugins::Draw2DRenderer* instance)
 		{
 			draw_fps_ping(instance);
 

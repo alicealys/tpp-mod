@@ -355,7 +355,7 @@ namespace game_console
 			}
 		}
 
-		void draw_console(game::fox::gr::dg::plugins::Draw2DRenderer* instance)
+		void draw_console(renderer::draw2d_t*, game::fox::gr::dg::plugins::Draw2DRenderer* instance)
 		{
 			if (!con.toggled)
 			{

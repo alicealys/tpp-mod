@@ -8,8 +8,6 @@ namespace renderer
 {
 	extern vars::var_ptr r_custom_text_rendering;
 
-	using draw_cb_t = void(__fastcall*)(game::fox::gr::dg::plugins::Draw2DRenderer*);
-
 	enum draw_priority_t : std::int32_t
 	{
 		// affected by idroid
@@ -36,11 +34,16 @@ namespace renderer
 		priority_topmost = 255,
 	};
 
+	struct draw2d_t;
+	using draw_cb_t = void(__fastcall*)(draw2d_t*, game::fox::gr::dg::plugins::Draw2DRenderer*);
+
 	struct draw2d_t
 	{
 		game::fox::gr::Draw2D instance;
 		draw_cb_t callback;
+		void* arg;
 	};
+
 
 	enum text_flags_t : std::uint32_t
 	{
@@ -86,4 +89,5 @@ namespace renderer
 	void remove_stencil(game::fox::gr::dg::plugins::Draw2DRenderer* instance);
 
 	std::unique_ptr<draw2d_t> register_draw(const draw_cb_t cb, const std::int32_t priority = priority_topmost);
+	void unregister_draw(draw2d_t* draw2d);
 }

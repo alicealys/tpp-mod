@@ -413,7 +413,7 @@ namespace text_chat::ui
 			chat_settings.chat_direction = var_chat_direction->current.get_int() == 0 ? 1.f : -1.f;
 		}
 
-		void draw_chat(game::fox::gr::dg::plugins::Draw2DRenderer* r)
+		void draw_chat(renderer::draw2d_t*, game::fox::gr::dg::plugins::Draw2DRenderer* r)
 		{
 			if (!is_chat_enabled() || !can_use_chat())
 			{

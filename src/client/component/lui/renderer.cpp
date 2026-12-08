@@ -1,5 +1,4 @@
 #include <std_include.hpp>
-#include "loader/component_loader.hpp"
 
 #include "game/game.hpp"
 
@@ -8,76 +7,70 @@
 
 #include <utils/memory.hpp>
 
-namespace lui::renderer
+namespace lui
 {
 	namespace
 	{
 		constexpr const auto draw_cmd_buffer_size = 0x100000;
 
-		struct
-		{
-			std::mutex mutex;
-			char* cmd_buffer;
-			char* cmd_buffer_pos;
-			char* cmd_buffer_end;
-			std::size_t count;
-		} draw_list{};
-
-		std::unique_ptr<::renderer::draw2d_t> draw_instance;
-
 		template <typename T>
-		T* allocate_draw_command()
+		T* allocate_draw_command(draw_list_t* draw_list)
 		{
-			if (draw_list.cmd_buffer_pos + sizeof(T) > draw_list.cmd_buffer_end)
+			if (draw_list->cmd_buffer_pos + sizeof(T) > draw_list->cmd_buffer_end)
 			{
 				return nullptr;
 			}
 
-			const auto cmd = reinterpret_cast<T*>(draw_list.cmd_buffer_pos);
+			const auto cmd = reinterpret_cast<T*>(draw_list->cmd_buffer_pos);
 			std::memset(cmd, 0, sizeof(T));
 			cmd->size = sizeof(T);
-			draw_list.count++;
-			draw_list.cmd_buffer_pos += sizeof(T);
+			draw_list->count++;
+			draw_list->cmd_buffer_pos += sizeof(T);
 			return cmd;
 		}
 
-		void render_ui(game::fox::gr::dg::plugins::Draw2DRenderer* renderer)
+		void render_ui(draw_list_t* draw_list, game::fox::gr::dg::plugins::Draw2DRenderer* instance)
 		{
-			std::lock_guard _0(draw_list.mutex);
-			auto base_cmd = reinterpret_cast<draw_command*>(draw_list.cmd_buffer);
+			std::lock_guard _0(draw_list->mutex);
+			auto base_cmd = reinterpret_cast<draw_command*>(draw_list->cmd_buffer);
 			auto i = 0;
-			while (base_cmd->type != CMD_NONE && i < draw_list.count && reinterpret_cast<char*>(base_cmd) < draw_list.cmd_buffer_end)
+			while (base_cmd->type != CMD_NONE && i < draw_list->count && reinterpret_cast<char*>(base_cmd) < draw_list->cmd_buffer_end)
 			{
 				switch (base_cmd->type)
 				{
 				case CMD_DRAW_BOX:
 				{
 					const auto cmd = reinterpret_cast<draw_box_command*>(base_cmd);
-					::renderer::draw_material(renderer, cmd->material, cmd->x, cmd->y, cmd->width, cmd->height, cmd->color, &cmd->params);
+					::renderer::draw_material(instance, cmd->material, cmd->x, cmd->y, cmd->width, cmd->height, cmd->color, &cmd->params);
 					break;
 				}
 				case CMD_DRAW_TEXT:
 				{
 					const auto cmd = reinterpret_cast<draw_text_command*>(base_cmd);
-
-					if (cmd->artist_font)
-					{
-						::renderer::draw_text(renderer, cmd->text, cmd->height, cmd->x, cmd->y, cmd->color,
-							cmd->outline_color, cmd->flags, cmd->display_width, cmd->display_height, 0.f, 0.f, -1, &cmd->params);
-					}
-					else
-					{
-						::renderer::draw_text(renderer, cmd->text, cmd->height, cmd->x, cmd->y, cmd->color,
-							cmd->outline_color, cmd->flags, cmd->display_width, cmd->display_height, 0.f, 0.f, -1, &cmd->params);
-					}
-
+					::renderer::draw_text(instance, cmd->text, cmd->height, cmd->x, cmd->y, cmd->color,
+						cmd->outline_color, cmd->flags, cmd->display_width, cmd->display_height, 0.f, 0.f, -1, &cmd->params);
 					break;
 				}
 				case CMD_DRAW_TEXT_CURSOR:
 				{
 					const auto cmd = reinterpret_cast<draw_text_cursor_command*>(base_cmd);
-					::renderer::draw_text_with_cursor(renderer, cmd->text, cmd->cursor, cmd->height, cmd->x, cmd->y, cmd->color, cmd->outline_color, 
+					::renderer::draw_text_with_cursor(instance, cmd->text, cmd->cursor, cmd->height, cmd->x, cmd->y, cmd->color, cmd->outline_color,
 						cmd->flags, cmd->display_width, &cmd->params);
+					break;
+				}
+				case CMD_DRAW_WTEXT:
+				{
+					const auto cmd = reinterpret_cast<draw_wtext_command*>(base_cmd);
+					::renderer::draw_text(instance, cmd->text, cmd->height, cmd->x, cmd->y, cmd->color,
+						cmd->outline_color, cmd->flags, cmd->display_width, cmd->display_height, 0.f, 0.f, -1, &cmd->params);
+					break;
+				}
+				case CMD_DRAW_WTEXT_CURSOR:
+				{
+					const auto cmd = reinterpret_cast<draw_wtext_cursor_command*>(base_cmd);
+					::renderer::draw_text_with_cursor(instance, cmd->text, cmd->cursor, cmd->height, cmd->x, cmd->y, cmd->color, cmd->outline_color,
+						cmd->flags, cmd->display_width, &cmd->params);
+					break;
 				}
 				}
 
@@ -86,38 +79,38 @@ namespace lui::renderer
 				base_cmd = reinterpret_cast<draw_command*>(reinterpret_cast<size_t>(base_cmd) + base_cmd->size);
 			}
 
-			draw_list.count = 0;
-			draw_list.cmd_buffer_pos = draw_list.cmd_buffer;
+			draw_list->count = 0;
+			draw_list->cmd_buffer_pos = draw_list->cmd_buffer;
 		}
 
-		bool allocate_command_buffer()
+		bool allocate_command_buffer(draw_list_t* draw_list)
 		{
 			if (!VirtualAlloc(NULL, draw_cmd_buffer_size, MEM_RESERVE, PAGE_READWRITE))
 			{
 				return false;
 			}
 
-			draw_list.cmd_buffer = reinterpret_cast<char*>(VirtualAlloc(NULL, draw_cmd_buffer_size, MEM_COMMIT, PAGE_READWRITE));
-			draw_list.cmd_buffer_pos = draw_list.cmd_buffer;
-			draw_list.cmd_buffer_end = draw_list.cmd_buffer + draw_cmd_buffer_size;
+			draw_list->cmd_buffer = reinterpret_cast<char*>(VirtualAlloc(NULL, draw_cmd_buffer_size, MEM_COMMIT, PAGE_READWRITE));
+			draw_list->cmd_buffer_pos = draw_list->cmd_buffer;
+			draw_list->cmd_buffer_end = draw_list->cmd_buffer + draw_cmd_buffer_size;
 			return true;
 		}
 
-		void free_command_buffer()
+		void free_command_buffer(draw_list_t* draw_list)
 		{
-			if (draw_list.cmd_buffer != nullptr)
+			if (draw_list->cmd_buffer != nullptr)
 			{
-				VirtualFree(draw_list.cmd_buffer, 0ull, MEM_RELEASE);
-				draw_list.cmd_buffer = nullptr;
+				VirtualFree(draw_list->cmd_buffer, 0ull, MEM_RELEASE);
+				draw_list->cmd_buffer = nullptr;
 			}
 		}
 	}
 
-	void add_draw_material(const std::uint32_t material, float x, float y, float width, float height, float* color, ::renderer::params_t* params)
+	void renderer::add_draw_material(const std::uint32_t material, float x, float y, float width, float height, float* color, ::renderer::params_t* params)
 	{
-		std::lock_guard _0(draw_list.mutex);
+		std::lock_guard _0(this->draw_list_.mutex);
 
-		auto cmd = allocate_draw_command<draw_box_command>();
+		auto cmd = allocate_draw_command<draw_box_command>(&this->draw_list_);
 		if (cmd == nullptr)
 		{
 			return;
@@ -133,19 +126,19 @@ namespace lui::renderer
 		std::memcpy(cmd->color, color, sizeof(float[4]));
 	}
 
-	void add_draw_text(const char* text, float height, float x, float y, float* color, float* outline_color, unsigned int flags, 
+	void renderer::add_draw_text(const char* text, const std::size_t len, float height, float x, float y, float* color, float* outline_color, unsigned int flags,
 		float display_width, float display_height, bool artist_font, ::renderer::params_t* params)
 	{
-		std::lock_guard _0(draw_list.mutex);
+		std::lock_guard _0(this->draw_list_.mutex);
 
-		auto cmd = allocate_draw_command<draw_text_command>();
+		auto cmd = allocate_draw_command<draw_text_command>(&this->draw_list_);
 		if (cmd == nullptr)
 		{
 			return;
 		}
 
 		cmd->type = CMD_DRAW_TEXT;
-		strncpy_s(cmd->text, sizeof(cmd->text), text, _TRUNCATE);
+		std::memcpy(cmd->text, text, std::min(sizeof(cmd->text) - 1, len));
 		cmd->height = height;
 		cmd->x = x;
 		cmd->y = y;
@@ -166,19 +159,52 @@ namespace lui::renderer
 		}
 	}
 
-	void add_draw_text_with_cursor(const char* text, float height, float x, float y, float* color, float* outline_color, unsigned int flags,
+	void renderer::add_draw_text(const wchar_t* text, const std::size_t len, float height, float x, float y, float* color, float* outline_color, unsigned int flags,
+		float display_width, float display_height, bool artist_font, ::renderer::params_t* params)
+	{
+		std::lock_guard _0(this->draw_list_.mutex);
+
+		auto cmd = allocate_draw_command<draw_wtext_command>(&this->draw_list_);
+		if (cmd == nullptr)
+		{
+			return;
+		}
+
+		cmd->type = CMD_DRAW_WTEXT;
+		std::memcpy(cmd->text, text, std::min(sizeof(cmd->text) - 1, len * sizeof(wchar_t)));
+		cmd->height = height;
+		cmd->x = x;
+		cmd->y = y;
+		cmd->flags = flags;
+		cmd->display_width = display_width;
+		cmd->display_height = display_height;
+		cmd->artist_font = artist_font;
+		std::memcpy(&cmd->params, params, sizeof(::renderer::params_t));
+
+		if (color != nullptr)
+		{
+			std::memcpy(cmd->color, color, sizeof(float[4]));
+		}
+
+		if (outline_color != nullptr)
+		{
+			std::memcpy(cmd->outline_color, outline_color, sizeof(float[4]));
+		}
+	}
+
+	void renderer::add_draw_text_with_cursor(const char* text, const std::size_t len, float height, float x, float y, float* color, float* outline_color, unsigned int flags,
 		float display_width, int cursor, ::renderer::params_t* params)
 	{
-		std::lock_guard _0(draw_list.mutex);
+		std::lock_guard _0(this->draw_list_.mutex);
 
-		auto cmd = allocate_draw_command<draw_text_cursor_command>();
+		auto cmd = allocate_draw_command<draw_text_cursor_command>(&this->draw_list_);
 		if (cmd == nullptr)
 		{
 			return;
 		}
 
 		cmd->type = CMD_DRAW_TEXT_CURSOR;
-		strncpy_s(cmd->text, sizeof(cmd->text), text, _TRUNCATE);
+		std::memcpy(cmd->text, text, std::min(sizeof(cmd->text) - 1, len));
 		cmd->height = height;
 		cmd->x = x;
 		cmd->y = y;
@@ -198,18 +224,62 @@ namespace lui::renderer
 		}
 	}
 
-	void init()
+	void renderer::add_draw_text_with_cursor(const wchar_t* text, const std::size_t len, float height, float x, float y, float* color, float* outline_color, unsigned int flags,
+		float display_width, int cursor, ::renderer::params_t* params)
 	{
-		allocate_command_buffer();
+		std::lock_guard _0(this->draw_list_.mutex);
+
+		auto cmd = allocate_draw_command<draw_wtext_cursor_command>(&this->draw_list_);
+		if (cmd == nullptr)
+		{
+			return;
+		}
+
+		cmd->type = CMD_DRAW_WTEXT_CURSOR;
+		std::memcpy(cmd->text, text, std::min(sizeof(cmd->text) - 1, len));
+		cmd->height = height;
+		cmd->x = x;
+		cmd->y = y;
+		cmd->flags = flags;
+		cmd->display_width = display_width;
+		cmd->cursor = cursor;
+		std::memcpy(&cmd->params, params, sizeof(::renderer::params_t));
+
+		if (color != nullptr)
+		{
+			std::memcpy(cmd->color, color, sizeof(float[4]));
+		}
+
+		if (outline_color != nullptr)
+		{
+			std::memcpy(cmd->outline_color, outline_color, sizeof(float[4]));
+		}
 	}
 
-	void init_draw()
+	renderer::renderer()
 	{
-		draw_instance = ::renderer::register_draw(render_ui, ::renderer::priority_topmost);
+		allocate_command_buffer(&this->draw_list_);
 	}
-	
-	void end()
+
+	renderer::~renderer()
 	{
-		free_command_buffer();
+		::renderer::unregister_draw(this->draw_instance_.get());
+		this->draw_instance_.reset();
+	}
+
+	void renderer::initialize(const std::int32_t priority)
+	{
+		this->draw_instance_ = ::renderer::register_draw(draw_callback, priority);
+		this->draw_instance_->arg = this;
+	}
+
+	void renderer::draw(game::fox::gr::dg::plugins::Draw2DRenderer* instance)
+	{
+		render_ui(&this->draw_list_, instance);
+	}
+
+	void renderer::draw_callback(::renderer::draw2d_t* draw, game::fox::gr::dg::plugins::Draw2DRenderer* instance)
+	{
+		reinterpret_cast<renderer*>(draw->arg)->draw(instance);
 	}
 }

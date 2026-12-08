@@ -466,7 +466,7 @@ namespace renderer
 			{
 				const auto custom = reinterpret_cast<draw2d_t*>(draw);
 				prepare_view(instance);
-				custom->callback(instance);
+				custom->callback(custom, instance);
 				return;
 			}
 
@@ -639,7 +639,7 @@ namespace renderer
 		{
 			static wchar_t text[0x200]{};
 			_snwprintf_s(text, 0x200, _TRUNCATE, L"PRIORITY %i", Priority);
-			register_draw([](game::fox::gr::dg::plugins::Draw2DRenderer* instance)
+			register_draw([](renderer::draw2d_t*, game::fox::gr::dg::plugins::Draw2DRenderer* instance)
 			{
 				float color[4]{};
 				color[0] = 1.f;
@@ -977,6 +977,12 @@ namespace renderer
 		game::fox::gr::Scene_::Queue(default_scene, draw_2d_base);
 
 		return std::move(draw_2d);
+	}
+
+	void unregister_draw(draw2d_t* draw2d)
+	{
+		const auto default_scene = game::fox::gr::Scene_::GetDefaultScene();
+		game::fox::gr::Scene_::Deqeue(default_scene, reinterpret_cast<game::fox::gr::Draw2D*>(draw2d));
 	}
 
 	namespace draw

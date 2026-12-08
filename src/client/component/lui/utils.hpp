@@ -14,7 +14,7 @@ namespace lui
 	};
 }
 
-namespace lui::utils
+namespace lui
 {
 	game::fox::gr::ResourceId get_material_resource(const std::uint64_t hash);
 	game::fox::gr::ResourceId get_material_resource(const std::string& path);

@@ -1,8 +1,8 @@
 #include <std_include.hpp>
-#include "loader/component_loader.hpp"
 
 #include "input.hpp"
 #include "main.hpp"
+#include "modules.hpp"
 
 #include "../scheduler.hpp"
 #include "../console.hpp"
@@ -32,12 +32,13 @@ namespace lui::input
 
 		void show_cursor()
 		{
-			ShowCursor(TRUE);
+			while (ShowCursor(TRUE) <= 0)
+			{
+			}
 		}
 
 		void update_input_mouse()
 		{
-			auto& root = get_root_element();
 			const auto state = mouse_state.access<mouse_state_t>([](mouse_state_t& state)
 			{
 				auto copy = state;
@@ -47,39 +48,57 @@ namespace lui::input
 				return copy;
 			});
 
+			modules::access([&](const std::unique_ptr<modules::lui_module>& module)
 			{
-				mouse_move_params_t params{};
-
-				params.x = state.last_x;
-				params.y = state.last_y;
-				params.delta_x = state.delta_x;
-				params.delta_y = state.delta_y;
-
-				if (params.delta_x != 0 || params.delta_y != 0)
 				{
-					root->handle_mouse_move(params);
-				}
-			}
+					mouse_move_params_t params{};
 
-			for (auto i = 0; i < 6; i++)
+					params.x = state.last_x;
+					params.y = state.last_y;
+					params.delta_x = state.delta_x;
+					params.delta_y = state.delta_y;
+
+					if (params.delta_x != 0 || params.delta_y != 0)
+					{
+						if (module->get_root()->handle_mouse_move(params))
+						{
+							return true;
+						}
+					}
+				}
+
+				return false;
+			});
+
+			modules::access([&](const std::unique_ptr<modules::lui_module>& module)
 			{
-				if (state.prev_keys[i] != state.keys[i])
+				for (auto i = 0; i < 6; i++)
 				{
-					mouse_button_params_t params{};
-					params.button = i;
-					params.is_down = state.keys[i];
-					root->handle_mouse_button(params);
+					if (state.prev_keys[i] != state.keys[i])
+					{
+						mouse_button_params_t params{};
+						params.button = i;
+						params.is_down = state.keys[i];
+
+						module->get_root()->handle_mouse_button(params);
+					}
 				}
-			}
+
+				return false;
+			});
 		}
 
 		void update_input_keys(const key_event_queue_t& event_queue)
 		{
-			auto& root = get_root_element();
-			for (const auto& key_event : event_queue)
+			modules::access([&](const std::unique_ptr<modules::lui_module>& module)
 			{
-				root->handle_key_event(key_event);
-			}
+				for (const auto& key_event : event_queue)
+				{
+					module->get_root()->handle_key_event(key_event);
+				}
+
+				return false;
+			});
 		}
 	}
 
@@ -91,10 +110,10 @@ namespace lui::input
 			queue.clear();
 			return copy;
 		});
-
+		
 		update_input_mouse();
 		update_input_keys(queue);
-
+		
 		needs_key_catcher = false;
 	}
 

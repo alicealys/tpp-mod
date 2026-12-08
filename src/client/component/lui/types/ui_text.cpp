@@ -1,21 +1,143 @@
 #include <std_include.hpp>
-#include "loader/component_loader.hpp"
 
 #include "ui_text.hpp"
+
 #include "../main.hpp"
-#include "../renderer.hpp"
-#include "../../session.hpp"
 
 namespace lui
 {
 	ui_text::ui_text()
 	{
-		this->id_ = "uitext";
+		this->id_ = "UIText";
 		this->type_ = UI_TEXT;
+	}
+
+	game::fox::EntityInfo* ui_text::get_entity_info()
+	{
+		return ui_text::get_class_entity_info();
+	}
+
+	int ui_text::l_create(game::fox::Lua* lua)
+	{
+		auto element = ui_text::create();
+		game::fox::LuaPushEntity(lua->state, element.get());
+		return 1;
+	}
+
+	int ui_text::l_set_text(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
+		{
+			game::lua::luaL_error(lua->state, "SetText: Invalid Arguments - Usage: SetText(element: UIText, text: string)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
+		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
+		element->set_text(text);
+		return 0;
+	}
+
+	int ui_text::l_set_flags(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || 
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA || 
+			game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
+		{
+			game::lua::luaL_error(lua->state, "SetFlags: Invalid Arguments - Usage: SetFlags(element: UIText, flags: number)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
+		element->flags_ = static_cast<std::uint32_t>(game::lua::lua_tonumber(lua->state, 2));
+		return 0;
+	}
+
+	int ui_text::l_set_outline_color(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TTABLE)
+		{
+			game::lua::luaL_error(lua->state, "SetOutlineColor: Invalid Arguments - Usage: SetOutlineColor(element: UIText, color: table{r, g, b, a})");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
+
+		const auto get_float = [&](float& dest, const char* field)
+		{
+			game::lua::lua_getfield(lua->state, -1, field);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
+			{
+				dest = static_cast<float>(game::lua::lua_tonumber(lua->state, -1));
+			}
+		};
+
+		color_t color{};
+		{
+			game::lua::lua_pushvalue(lua->state, 2);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			get_float(color.r, "r");
+			get_float(color.g, "g");
+			get_float(color.b, "b");
+			get_float(color.a, "a");
+		}
+
+		element->set_outline_color(color.r, color.g, color.b, color.a);
+		return 0;
+	}
+
+	int ui_text::l_set_use_stencil(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
+		{
+			game::lua::luaL_error(lua->state, "SetUseStencil: Invalid Arguments - Usage: SetUseStencil(element: UIText, use: boolean)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
+		element->use_stencil_ = static_cast<std::uint32_t>(game::lua::lua_toboolean(lua->state, 2));
+		return 0;
+	}
+
+	game::fox::EntityInfo* ui_text::get_class_entity_info()
+	{
+		return ::utils::fox::entity::register_base<ui_text>("LUI", "UIText", [](game::fox::EntityInfo* entity_info)
+		{
+			entity_info->super = ui_element::get_class_entity_info();
+		});
+	}
+
+	void ui_text::export_scripts(game::fox::Lua* lua)
+	{
+		const auto entity_info = ui_text::get_class_entity_info();
+
+		game::fox::LuaEntityBase lua_entity{};
+		game::fox::LuaEntityBase_::LuaEntityBase_(&lua_entity, lua, entity_info);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "Create", &ui_text::l_create);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetText", &ui_text::l_set_text);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetFlags", &ui_text::l_set_flags);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetOutlineColor", &ui_text::l_set_outline_color);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetUseStencil", &ui_text::l_set_use_stencil);
 	}
 
 	void ui_text::draw_internal(const draw_info_t& draw_info) const
 	{
+		if (draw_info.renderer == nullptr)
+		{
+			return;
+		}
+
 		switch (this->font_)
 		{
 		default:
@@ -39,12 +161,7 @@ namespace lui
 		const auto width = (draw_info.rect.right - draw_info.rect.left);
 		const auto height = (draw_info.rect.bottom - draw_info.rect.top);
 
-		const auto text = get_display_text_callback_.has_value()
-			? get_display_text_callback_->operator()()
-			: this->text_.data();
-
-		const auto text_width = ::renderer::calc_text_width(text, state.height, this->formatted_);
-
+		auto text_width = 0.f;
 		auto x = 0.f;
 
 		switch (state.position.alignment)
@@ -53,9 +170,11 @@ namespace lui
 			x = draw_info.rect.left;
 			break;
 		case ALIGN_CENTER:
+			text_width = ::renderer::calc_text_width(this->text_.data(), state.height, this->flags_);
 			x = draw_info.rect.left + width / 2.f - text_width / 2.f;
 			break;
 		case ALIGN_RIGHT:
+			text_width = ::renderer::calc_text_width(this->text_.data(), state.height, this->flags_);
 			x = draw_info.rect.right - text_width;
 			break;
 		}
@@ -75,30 +194,19 @@ namespace lui
 			break;
 		}
 
-		auto display_width = this->use_stencil_ || this->use_word_wrapping_
+		auto display_width = this->use_stencil_ || (this->flags_ & ::renderer::text_flag_word_wrapping) != 0
 			? draw_info.rect.right - draw_info.rect.left
 			: 0.f;
 
-		auto display_height = this->use_stencil_ || this->use_word_wrapping_
+		auto display_height = this->use_stencil_ || (this->flags_ & ::renderer::text_flag_word_wrapping) != 0
 			? draw_info.rect.bottom - draw_info.rect.top
 			: 0.f;
-
-		auto flags = 0u;
-		if (!this->formatted_)
-		{
-			flags |= ::renderer::text_flag_unformatted;
-		}
-
-		if (this->use_word_wrapping_)
-		{
-			flags |= ::renderer::text_flag_word_wrapping;
-		}
 
 		::renderer::params_t renderer_params{};
 		renderer_params.rotation = draw_info.rotation;
 		std::memcpy(&renderer_params.perspective, &draw_info.perspective, sizeof(renderer_params.perspective));
 
-		renderer::add_draw_text(text, state.height, x, y, color, nullptr, flags,
+		draw_info.renderer->add_draw_text(this->text_.data(), this->text_.size(), state.height, x, y, color, nullptr, this->flags_,
 			display_width, display_height, true, &renderer_params);
 	}
 
@@ -122,12 +230,7 @@ namespace lui
 		const auto width = (draw_info.rect.right - draw_info.rect.left);
 		const auto height = (draw_info.rect.bottom - draw_info.rect.top);
 
-		const auto text = get_display_text_callback_.has_value()
-			? get_display_text_callback_->operator()()
-			: this->text_.data();
-
-		const auto text_width = ::renderer::calc_text_width(text, state.height, this->formatted_);
-
+		auto text_width = 0.f;
 		auto x = 0.f;
 
 		switch (state.position.alignment)
@@ -136,9 +239,11 @@ namespace lui
 			x = draw_info.rect.left;
 			break;
 		case ALIGN_CENTER:
+			text_width = ::renderer::calc_text_width(this->text_.data(), state.height, this->flags_);
 			x = draw_info.rect.left + width / 2.f - text_width / 2.f;
 			break;
 		case ALIGN_RIGHT:
+			text_width = ::renderer::calc_text_width(this->text_.data(), state.height, this->flags_);
 			x = draw_info.rect.right - text_width;
 			break;
 		}
@@ -158,11 +263,11 @@ namespace lui
 			break;
 		}
 
-		auto display_width = this->use_stencil_ || this->use_word_wrapping_
+		auto display_width = this->use_stencil_ || (this->flags_ & ::renderer::text_flag_word_wrapping) != 0
 			? width
 			: 0.f;
 
-		auto display_height = this->use_stencil_ || this->use_word_wrapping_
+		auto display_height = this->use_stencil_ || (this->flags_ & ::renderer::text_flag_word_wrapping) != 0
 			? height
 			: 0.f;
 
@@ -170,25 +275,14 @@ namespace lui
 		renderer_params.rotation = draw_info.rotation;
 		std::memcpy(&renderer_params.perspective, &draw_info.perspective, sizeof(renderer_params.perspective));
 
-		auto flags = 0u;
-		if (!this->formatted_)
-		{
-			flags |= ::renderer::text_flag_unformatted;
-		}
-
-		if (this->use_word_wrapping_)
-		{
-			flags |= ::renderer::text_flag_word_wrapping;
-		}
-
-		renderer::add_draw_text(text, state.height, x, y, color, outline_color, flags,
+		draw_info.renderer->add_draw_text(this->text_.data(), this->text_.size(), state.height, x, y, color, outline_color, this->flags_,
 			display_width, display_height, false, &renderer_params);
 	}
 
 	void ui_text::set_text(const std::string& text)
 	{
 		this->get_display_text_callback_.reset();
-		this->text_ = text;
+		this->text_ = utils::string::utf8_to_utf16(text);
 	}
 
 	void ui_text::set_outline_color(const float r, const float g, const float b, const float a)
@@ -201,7 +295,14 @@ namespace lui
 
 	void ui_text::set_formatted(const bool formatted)
 	{
-		this->formatted_ = formatted;
+		if (formatted)
+		{
+			this->flags_ &= ~::renderer::text_flag_unformatted;
+		}
+		else
+		{
+			this->flags_ |= ::renderer::text_flag_unformatted;
+		}
 	}
 
 	void ui_text::set_use_stencil(const bool enabled)
@@ -211,7 +312,14 @@ namespace lui
 
 	void ui_text::set_use_word_wrapping(const bool enabled)
 	{
-		this->use_word_wrapping_ = enabled;
+		if (enabled)
+		{
+			this->flags_ |= ::renderer::text_flag_word_wrapping;
+		}
+		else
+		{
+			this->flags_ &= ~::renderer::text_flag_word_wrapping;
+		}
 	}
 
 	void ui_text::set_font(const std::uint8_t font)
@@ -221,7 +329,7 @@ namespace lui
 
 	ui_text_ptr ui_text::create()
 	{
-		const auto text = std::make_shared<ui_text>();
+		const auto text = ui_text_ptr::create();
 		text->track();
 		return text;
 	}

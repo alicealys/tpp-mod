@@ -1,11 +1,9 @@
 #include <std_include.hpp>
-#include "loader/component_loader.hpp"
 
 #include "ui_element.hpp"
+
 #include "../main.hpp"
 #include "../input.hpp"
-
-#include <utils/string.hpp>
 
 namespace lui
 {
@@ -47,37 +45,96 @@ namespace lui
 
 	ui_element::ui_element()
 	{
-		this->id_ = "uielement";
+		this->id_ = "UIElement";
 		this->type_ = UI_ELEMENT;
 #ifdef DEBUG
-		//console::debug("+ create ui element (%i)\n", ++total_elems);
+		console::debug("+ create ui element (%i)\n", ++total_elems);
 #endif
 	}
 
 	ui_element::~ui_element()
 	{
 #ifdef DEBUG
-		//console::debug("- delete ui element (%i, %s)\n", --total_elems, this->id_.data());
+		console::debug("- delete ui element (%i, %s)\n", --total_elems, this->id_.data());
 #endif
-		this->parent_.reset();
+		this->parent_ = nullptr;
 		this->children_.clear();
+	}
+
+	void ui_element::destroy()
+	{
+		delete this;
+	}
+
+	game::fox::EntityInfo* ui_element::get_entity_info()
+	{
+		return ui_element::get_class_entity_info();
+	}
+
+	game::fox::EntityInfo* ui_element::get_class_entity_info()
+	{
+		return ::utils::fox::entity::register_base<ui_element>("LUI", "UIElement", [](game::fox::EntityInfo* entity_info)
+		{
+		});
+	}
+
+	void ui_element::export_scripts(game::fox::Lua* lua)
+	{
+		const auto entity_info = ui_element::get_class_entity_info();
+
+		game::fox::LuaEntityBase lua_entity{};
+		game::fox::LuaEntityBase_::LuaEntityBase_(&lua_entity, lua, entity_info);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "Create", &ui_element::l_create);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "GetId", &ui_element::l_get_id);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetId", &ui_element::l_set_id);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "GetFirstChild", &ui_element::l_get_first_child);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "GetLastChild", &ui_element::l_get_last_child);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "GetAllChildren", &ui_element::l_get_all_children);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "GetFirstDescendantById", &ui_element::l_get_first_descendant_by_id);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "AddElement", &ui_element::l_add_element);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "RemoveElement", &ui_element::l_remove_element);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "RemoveAllChildren", &ui_element::l_remove_all_children);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "Close", &ui_element::l_close);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "RegisterAnimationState", &ui_element::l_register_animation_state);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "AnimateToState", &ui_element::l_animate_to_state);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetHandleMouse", &ui_element::l_set_handle_mouse);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetHandleMouseMove", &ui_element::l_set_handle_mouse_move);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetHandleKeys", &ui_element::l_set_handle_keys);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetMouseBlocking", &ui_element::l_set_mouse_blocking);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetNeedsKeyCatcher", &ui_element::l_set_needs_key_catcher);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetDisplay", &ui_element::l_set_display);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "IsMouseIn", &ui_element::l_is_mouse_in);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "MakeDraggable", &ui_element::l_make_draggable);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "GetRect", &ui_element::l_get_rect);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetRect", &ui_element::l_set_rect);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "RegisterEventHandler", &ui_element::l_register_event_handler);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "DispatchEvent", &ui_element::l_dispatch_event);
 	}
 
 	void ui_element::track()
 	{
-		track_element(this->shared_from_this());
+
 	}
 
-	void ui_element::draw_internal(const draw_info_t& inherit) const
+	void ui_element::draw_internal(const draw_info_t& draw_info) const
 	{
+
 	}
 
 	void ui_element::draw(const draw_info_t& parent_draw_info)
 	{
+		this->delete_removed_children();
 		this->run_queued_events();
+
+		if (!this->display_)
+		{
+			return;
+		}
+
 		this->update();
 
 		draw_info_t draw_info{};
+		draw_info.renderer = parent_draw_info.renderer;
 		draw_info.alpha = this->animation_state_.current_state.color.a * parent_draw_info.alpha;
 		draw_info.rotation = this->animation_state_.current_state.position.rotation + parent_draw_info.rotation;
 
@@ -100,8 +157,6 @@ namespace lui
 		{
 			child->draw(draw_info);
 		}
-
-		this->delete_removed_children();
 	}
 
 	void ui_element::add_child(ui_element_ptr child)
@@ -111,18 +166,18 @@ namespace lui
 			return;
 		}
 
-		child->parent_ = this->shared_from_this();
+		child->parent_ = this;
 		this->children_.emplace_back(child);
 	}
 
 	void ui_element::remove_child(ui_element_ptr child)
 	{
-		if (child.get() == this || child->parent_.lock() != this->shared_from_this())
+		if (child.get() == this || child->parent_ != this)
 		{
 			return;
 		}
 
-		child->parent_.reset();
+		child->parent_ = nullptr;
 	}
 
 	void ui_element::remove_all_children()
@@ -143,12 +198,11 @@ namespace lui
 			}
 		}
 
-		this->parent_.reset();
+		this->parent_ = nullptr;
 		this->event_handlers_.clear();
 		this->event_queue_.clear();
 		this->children_.clear();
 		this->metadata = {};
-		this->lua_metadata = {};
 	}
 
 	ui_element_ptr ui_element::get_first_child()
@@ -180,7 +234,7 @@ namespace lui
 	{
 		for (auto i = this->children_.begin(); i != this->children_.end(); )
 		{
-			if (i->get()->get_parent() != this->shared_from_this())
+			if (i->get()->get_parent() != this)
 			{
 				i = this->children_.erase(i);
 			}
@@ -196,17 +250,18 @@ namespace lui
 		this->states_[name] = state;
 	}
 
-	void ui_element::animate_to_state(const std::string& name, const std::int32_t duration, const std::uint32_t mode)
+	bool ui_element::animate_to_state(const std::string& name, const std::int32_t duration, const std::uint32_t mode)
 	{
 		const auto iter = this->states_.find(name);
 		if (iter == this->states_.end())
 		{
-			return;
+			return false;
 		}
 
 		this->animation_sequence_ = {};
 		this->animate_to_state_internal(iter->second, duration, mode);
 		this->update_animation_state();
+		return true;
 	}
 
 	void ui_element::animate_to_state_internal(const element_state_t& state, const std::int32_t duration, const std::uint32_t mode)
@@ -410,12 +465,17 @@ namespace lui
 
 	bool ui_element::handle_mouse_move(const mouse_move_params_t& params, bool has_target)
 	{
+		if (!this->display_)
+		{
+			return false;
+		}
+
 		for (auto i = this->children_.rbegin(); i != this->children_.rend(); ++i)
 		{
 			has_target |= i->get()->handle_mouse_move(params, has_target);
 		}
 
-		return this->handle_mouse_move_internal(params, has_target);
+		return has_target || this->handle_mouse_move_internal(params, has_target);
 	}
 
 	bool ui_element::handle_mouse_move_internal(const mouse_move_params_t& params, bool has_target)
@@ -424,14 +484,14 @@ namespace lui
 		{
 			static event_t event("mousemove");
 
-			event.target = this->shared_from_this();
+			event.target = this;
 			event.immediate = true;
 			event.dispatch_children = false;
 
 			event.params.set("x", params.x);
 			event.params.set("y", params.y);
-			event.params.set("deltax", params.delta_x);
-			event.params.set("deltay", params.delta_y);
+			event.params.set("deltaX", params.delta_x);
+			event.params.set("deltaY", params.delta_y);
 
 			this->dispatch_event(event);
 		}
@@ -448,7 +508,7 @@ namespace lui
 		if (is_in && !was_in)
 		{
 			static event_t event("mouseenter");
-			event.target = this->shared_from_this();
+			event.target = this;
 			event.immediate = true;
 			event.dispatch_children = false;
 
@@ -457,7 +517,7 @@ namespace lui
 		else if (!is_in && was_in)
 		{
 			static event_t event("mouseleave");
-			event.target = this->shared_from_this();
+			event.target = this;
 			event.immediate = true;
 			event.dispatch_children = false;
 
@@ -474,6 +534,11 @@ namespace lui
 
 	void ui_element::handle_mouse_button(const mouse_button_params_t& params)
 	{
+		if (!this->display_)
+		{
+			return;
+		}
+
 		for (auto i = this->children_.rbegin(); i != this->children_.rend(); ++i)
 		{
 			i->get()->handle_mouse_button(params);
@@ -495,7 +560,7 @@ namespace lui
 			static event_t event("mousedown");
 			event.immediate = true;
 			event.name = "mousedown";
-			event.target = this->shared_from_this();
+			event.target = this;
 			event.params.set("button", params.button);
 
 			this->dispatch_event(event);
@@ -505,7 +570,7 @@ namespace lui
 		{
 			static event_t event("mouseup");
 			event.immediate = true;
-			event.target = this->shared_from_this();
+			event.target = this;
 			event.params.set("button", params.button);
 
 			this->dispatch_event(event);
@@ -515,6 +580,11 @@ namespace lui
 
 	void ui_element::handle_key_event(const key_event_t& params)
 	{
+		if (!this->display_)
+		{
+			return;
+		}
+
 		for (auto i = this->children_.rbegin(); i != this->children_.rend(); ++i)
 		{
 			i->get()->handle_key_event(params);
@@ -531,7 +601,7 @@ namespace lui
 		}
 
 		event_t event{};
-		event.target = this->shared_from_this();
+		event.target = this;
 		event.immediate = true;
 		event.dispatch_children = false;
 
@@ -596,14 +666,14 @@ namespace lui
 
 		this->register_event_handler("mousemove", [=](ui_element& element, const event_t& event)
 		{
-			auto target = target_opt.value_or(element.shared_from_this());
+			auto target = target_opt.has_value() ? target_opt.value().get() : &element;
 			if (!element.is_mouse_down())
 			{
 				return;
 			}
 
-			const auto delta_x = event.params.get<float>("deltax");
-			const auto delta_y = event.params.get<float>("deltay");
+			const auto delta_x = event.params.get<float>("deltaX");
+			const auto delta_y = event.params.get<float>("deltaY");
 
 			rect_t rect{};
 			target->get_rect(rect);
@@ -651,7 +721,7 @@ namespace lui
 	void ui_element::dispatch_event(const std::string& name, bool immediate, bool dispatch_children)
 	{
 		static event_t event{};
-		event.target = this->shared_from_this();
+		event.target = this;
 		event.name = name;
 		event.immediate = immediate;
 		event.dispatch_children = dispatch_children;
@@ -668,12 +738,11 @@ namespace lui
 
 		try
 		{
-			auto target = event.target.lock();
-			handler->second.operator()(*target, event);
+			handler->second.operator()(*event.target, event);
 		}
 		catch (const std::exception& e)
 		{
-			console::error("LUI: error handling event \"%s\": %s\n", event.name.data(), e.what());
+			console::error("[LUI] error handling event \"%s\": %s\n", event.name.data(), e.what());
 		}
 	}
 
@@ -695,7 +764,7 @@ namespace lui
 
 	ui_element_ptr ui_element::get_parent() const
 	{
-		return this->parent_.lock();
+		return this->parent_;
 	}
 
 	void ui_element::set_id(const std::string& id)
@@ -756,8 +825,610 @@ namespace lui
 
 	ui_element_ptr ui_element::create()
 	{
-		const auto element = std::make_shared<ui_element>();
+		auto element = ui_element_ptr::create();
 		element->track();
 		return element;
+	}
+
+	int ui_element::l_create(game::fox::Lua* lua)
+	{
+		auto element = ui_element_ptr::create();
+		game::fox::LuaPushEntity(lua->state, element.get());
+		return 1;
+	}
+
+	int ui_element::l_get_id(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		game::lua::lua_pushlstring(lua->state, element->id_.data(), static_cast<int>(element->id_.size()));
+		return 1;
+	}
+
+	int ui_element::l_set_id(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
+
+		if (name == nullptr)
+		{
+			return 0;
+		}
+
+		element->id_ = name;
+		return 0;
+	}
+
+	int ui_element::l_get_first_child(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		game::fox::LuaPushEntity(lua->state, element->get_first_child());
+		return 1;
+	}
+
+	int ui_element::l_get_last_child(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		game::fox::LuaPushEntity(lua->state, element->get_last_child());
+		return 1;
+	}
+
+	int ui_element::l_get_all_children(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+
+		game::lua::lua_createtable(lua->state, 0, 0);
+		auto idx = 1;
+		for (auto& child : element->children_)
+		{
+			game::lua::lua_pushinteger(lua->state, idx++);
+			game::fox::LuaPushEntity(lua->state, child.get());
+			game::lua::lua_rawset(lua->state, -3);
+		}
+
+		return 1;
+	}
+
+	int ui_element::l_get_first_descendant_by_id(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
+		if (name == nullptr)
+		{
+			return 0;
+		}
+
+		game::fox::LuaPushEntity(lua->state, element->get_first_descendant_by_id(name));
+		return 1;
+	}
+
+	int ui_element::l_add_element(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto child = utils::fox::lua_check_entity<ui_element>(lua->state, 2);
+
+		if (element == child)
+		{
+			game::lua::luaL_error(lua->state, "AddElement: tried to add element to itself!");
+		}
+
+		element->add_child(child);
+		return 0;
+	}
+
+	int ui_element::l_remove_element(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto child = utils::fox::lua_check_entity<ui_element>(lua->state, 2);
+		element->remove_child(child);
+		return 0;
+	}
+
+	int ui_element::l_remove_all_children(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->remove_all_children();
+		return 0;
+	}
+
+	int ui_element::l_close(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->close();
+		return 0;
+	}
+
+	int ui_element::l_register_animation_state(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 3 ||
+			game::lua::lua_type(lua->state, 2) != LUA_TSTRING ||
+			game::lua::lua_type(lua->state, 3) != LUA_TTABLE)
+		{
+			game::lua::luaL_error(lua->state,
+				"RegisterAnimationState: invalid number of arguments - usage RegisterAnimationState(element: UIElement, name: string, state: table)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
+
+		element_state_t new_state{};
+		auto has_this_state = false;
+		element->get_animation_state(name, new_state, has_this_state);
+		if (!has_this_state)
+		{
+			element->get_animation_state("default", new_state, has_this_state);
+		}
+
+		const auto get_float = [&](float& dest, const char* field)
+		{
+			game::lua::lua_getfield(lua->state, -1, field);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
+			{
+				dest = static_cast<float>(game::lua::lua_tonumber(lua->state, -1));
+			}
+		};
+
+		const auto get_uint = [&](std::uint32_t& dest, const char* field)
+		{
+			game::lua::lua_getfield(lua->state, -1, field);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
+			{
+				dest = static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, -1));
+			}
+		};
+
+		const auto set_flag = [&](const char* field, const std::uint32_t flag)
+		{
+			game::lua::lua_getfield(lua->state, -1, field);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TBOOLEAN)
+			{
+				const auto value = game::lua::lua_toboolean(lua->state, -1);
+				if (value)
+				{
+					new_state.position.anchor |= flag;
+				}
+				else
+				{
+					new_state.position.anchor &= ~flag;
+				}
+			}
+		};
+
+		game::lua::lua_pushvalue(lua->state, 3);
+		const auto _0 = gsl::finally([&]
+		{
+			game_lua_pop(lua->state, 1);
+		});
+
+		set_flag("leftAnchor", ANCHOR_LEFT);
+		set_flag("topAnchor", ANCHOR_TOP);
+		set_flag("rightAnchor", ANCHOR_RIGHT);
+		set_flag("bottomAnchor", ANCHOR_BOTTOM);
+
+		get_float(new_state.position.rect.top, "top");
+		get_float(new_state.position.rect.left, "left");
+		get_float(new_state.position.rect.bottom, "bottom");
+		get_float(new_state.position.rect.right, "right");
+		get_float(new_state.width, "width");
+		get_float(new_state.height, "height");
+		get_float(new_state.position.rotation, "rotation");
+		get_uint(new_state.position.alignment, "alignment");
+		get_uint(new_state.position.vertical_alignment, "verticalAlignment");
+
+		{
+			game::lua::lua_getfield(lua->state, -1, "color");
+			const auto _1 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TTABLE)
+			{
+				get_float(new_state.color.r, "r");
+				get_float(new_state.color.g, "g");
+				get_float(new_state.color.b, "b");
+				get_float(new_state.color.a, "a");
+			}
+		}
+
+		{
+			game::lua::lua_getfield(lua->state, -1, "perspective");
+			const auto _1 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TTABLE)
+			{
+				get_float(new_state.position.perspective.params[0], "param0");
+				get_float(new_state.position.perspective.params[1], "param1");
+				get_float(new_state.position.perspective.params[2], "param2");
+				get_float(new_state.position.perspective.params[3], "param3");
+				get_float(new_state.position.perspective.params[4], "param4");
+			}
+		}
+
+		element->register_animation_state(name, new_state);
+		return 0;
+	}
+
+	int ui_element::l_animate_to_state(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
+
+		std::int32_t duration{};
+		std::uint32_t mode{};
+
+		if (game::lua::lua_gettop(lua->state) >= 3 && game::lua::lua_type(lua->state, 3) == LUA_TNUMBER)
+		{
+			duration = game::lua::lua_tointeger(lua->state, 3);
+		}
+
+		if (game::lua::lua_gettop(lua->state) >= 4 && game::lua::lua_type(lua->state, 4) == LUA_TNUMBER)
+		{
+			mode = static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, 4));
+		}
+
+		if (!element->animate_to_state(name, duration, mode))
+		{
+			game::lua::luaL_error(lua->state, "AnimateToState: state %s not found", name);
+		}
+
+		return 0;
+	}
+
+	int ui_element::l_set_handle_mouse(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->set_handle_mouse(game::lua::lua_toboolean(lua->state, 2));
+		return 0;
+	}
+
+	int ui_element::l_set_handle_mouse_move(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->set_handle_mouse_move(game::lua::lua_toboolean(lua->state, 2));
+		return 0;
+	}
+
+	int ui_element::l_set_handle_keys(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->set_handle_keys(game::lua::lua_toboolean(lua->state, 2));
+		return 0;
+	}
+
+	int ui_element::l_set_mouse_blocking(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->set_mouse_blocking(game::lua::lua_toboolean(lua->state, 2));
+		return 0;
+	}
+
+	int ui_element::l_set_needs_key_catcher(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->set_needs_key_catcher(game::lua::lua_toboolean(lua->state, 2));
+		return 0;
+	}
+
+	int ui_element::l_set_display(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->display_ = game::lua::lua_toboolean(lua->state, 2);
+		return 0;
+	}
+
+	int ui_element::l_is_mouse_in(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		game::lua::lua_pushboolean(lua->state, element->is_mouse_in());
+		return 1;
+	}
+
+	int ui_element::l_make_draggable(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+
+		if (game::lua::lua_gettop(lua->state) >= 2)
+		{
+			const auto target = utils::fox::lua_check_entity<ui_element>(lua->state, 2);
+			element->make_draggable(target);
+		}
+		else
+		{
+			element->make_draggable();
+		}
+
+		return 0;
+	}
+
+	int ui_element::l_get_rect(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+
+		rect_t rect{};
+		element->get_rect(rect);
+
+		game::lua::lua_createtable(lua->state, 0, 4);
+
+		game::lua::lua_pushstring(lua->state, "left");
+		game::lua::lua_pushnumber(lua->state, rect.left);
+		game::lua::lua_rawset(lua->state, -3);
+
+		game::lua::lua_pushstring(lua->state, "right");
+		game::lua::lua_pushnumber(lua->state, rect.right);
+		game::lua::lua_rawset(lua->state, -3);
+
+		game::lua::lua_pushstring(lua->state, "top");
+		game::lua::lua_pushnumber(lua->state, rect.top);
+		game::lua::lua_rawset(lua->state, -3);
+
+		game::lua::lua_pushstring(lua->state, "bottom");
+		game::lua::lua_pushnumber(lua->state, rect.bottom);
+		game::lua::lua_rawset(lua->state, -3);
+
+		return 1;
+	}
+
+	int ui_element::l_set_rect(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TTABLE)
+		{
+			return 0;
+		}
+
+		const auto get_float = [&](float& dest, const char* field)
+		{
+			game::lua::lua_getfield(lua->state, -1, field);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
+			{
+				dest = static_cast<float>(game::lua::lua_tonumber(lua->state, -1));
+			}
+		};
+
+		game::lua::lua_pushvalue(lua->state, 2);
+		const auto _0 = gsl::finally([&]
+		{
+			game_lua_pop(lua->state, 1);
+		});
+
+		rect_t rect{};
+		get_float(rect.left, "left");
+		get_float(rect.right, "right");
+		get_float(rect.top, "top");
+		get_float(rect.bottom, "bottom");
+
+		element->set_rect(rect);
+		return 0;
+	}
+
+	int ui_element::l_register_event_handler(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 3 ||
+			game::lua::lua_type(lua->state, 2) != LUA_TSTRING ||
+			game::lua::lua_type(lua->state, 3) != LUA_TFUNCTION)
+		{
+			game::lua::luaL_error(lua->state,
+				"RegisterEventHandler: invalid number of arguments"
+				" - usage RegisterEventHandler(element: UIElement, event: string, callback: function)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
+
+		game::lua::lua_pushvalue(lua->state, 3);
+		utils::lua::lua_reference callback(lua->state);
+
+		element->register_event_handler(name, [state = lua->state, callback = std::move(callback)](ui_element& element, const event_t& event)
+		{
+			game::lua::lua_pushinteger(state, callback.get_reference());
+			game::lua::lua_rawget(state, LUA_REGISTRYINDEX);
+
+			game::fox::LuaPushEntity(state, &element);
+
+			const auto& param_values = event.params.get_values();
+			game::lua::lua_createtable(state, 0, 3 + static_cast<int>(param_values.size()));
+
+			game::lua::lua_pushstring(state, "immediate");
+			game::lua::lua_pushboolean(state, event.immediate);
+			game::lua::lua_rawset(state, -3);
+
+			game::lua::lua_pushstring(state, "dispatchChildren");
+			game::lua::lua_pushboolean(state, event.dispatch_children);
+			game::lua::lua_rawset(state, -3);
+
+			game::lua::lua_pushstring(state, "name");
+			game::lua::lua_pushlstring(state, event.name.data(), static_cast<int>(event.name.size()));
+			game::lua::lua_rawset(state, -3);
+
+			for (auto& [key, value] : param_values)
+			{
+				game::lua::lua_pushlstring(state, key.data(), static_cast<int>(key.size()));
+				switch (value.get_type())
+				{
+				case object_value::VALUE_TYPE_BOOL:
+					game::lua::lua_pushboolean(state, value.as<bool>());
+					break;
+				case object_value::VALUE_TYPE_INTEGER:
+					game::lua::lua_pushinteger(state, value.as<std::int32_t>());
+					break;
+				case object_value::VALUE_TYPE_FLOAT:
+					game::lua::lua_pushnumber(state, value.as<float>());
+					break;
+				case object_value::VALUE_TYPE_STRING:
+				{
+					const auto str = value.as<std::string>();
+					game::lua::lua_pushlstring(state, str.data(), static_cast<int>(str.size()));
+					break;
+				}
+				default:
+				{
+					game::lua::lua_pushnil(state);
+					break;
+				}
+				}
+				game::lua::lua_rawset(state, -3);
+			}
+
+			if (game::lua::lua_pcall(state, 2, 0, 0) != 0)
+			{
+				const auto error = game::lua::lua_tolstring(state, -1, nullptr);
+				console::error("[LUI] error handling event \"%s\": %s\n", event.name.data(), error);
+				game_lua_pop(state, 1);
+			}
+		});
+
+		return 0;
+	}
+
+	int ui_element::l_dispatch_event(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 2) != LUA_TTABLE)
+		{
+			game::lua::luaL_error(lua->state,
+				"DispatchEvent: invalid number of arguments - usage DispatchEvent(element: UIElement, event: table)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+
+		event_t event{};
+		event.target = element;
+
+		const auto get_uint = [&](std::uint32_t& dest, const char* field)
+		{
+			game::lua::lua_getfield(lua->state, -1, field);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
+			{
+				dest = static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, -1));
+			}
+		};
+
+		game::lua::lua_pushvalue(lua->state, 2);
+		const auto _0 = gsl::finally([&]
+		{
+			game_lua_pop(lua->state, 1);
+		});
+
+		game::lua::lua_pushnil(lua->state);
+		while (game::lua::lua_next(lua->state, 1) != 0)
+		{
+			const auto _1 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -2) != LUA_TSTRING)
+			{
+				continue;
+			}
+
+			const auto key = game::lua::lua_tolstring(lua->state, -2, nullptr);
+			const auto type = game::lua::lua_type(lua->state, -1);
+
+			if (!std::strcmp(key, "name") && type == LUA_TSTRING)
+			{
+				event.name = game::lua::lua_tolstring(lua->state, -1, nullptr);
+			}
+			else if (!std::strcmp(key, "dispatchChildren") && type == LUA_TBOOLEAN)
+			{
+				event.dispatch_children = game::lua::lua_toboolean(lua->state, -1);
+			}
+			else if (!std::strcmp(key, "immediate") && type == LUA_TBOOLEAN)
+			{
+				event.immediate = game::lua::lua_toboolean(lua->state, -1);
+			}
+			else
+			{
+				switch (type)
+				{
+				case LUA_TBOOLEAN:
+					event.params.set(key, game::lua::lua_toboolean(lua->state, -1));
+					break;
+				case LUA_TSTRING:
+					event.params.set(key, game::lua::lua_tolstring(lua->state, -1, nullptr));
+					break;
+				case LUA_TNUMBER:
+				{
+					const auto value = game::lua::lua_tonumber(lua->state, -1);
+					if (static_cast<double>(static_cast<std::int32_t>(value)) == value)
+					{
+						event.params.set(key, static_cast<std::int32_t>(value));
+					}
+					else if (static_cast<double>(static_cast<std::int64_t>(value)) == value)
+					{
+						event.params.set(key, static_cast<std::int64_t>(value));
+					}
+					else
+					{
+						event.params.set(key, static_cast<float>(value));
+					}
+					break;
+				}
+				}
+			}
+		}
+
+		element->dispatch_event(event);
+
+		return 0;
 	}
 }

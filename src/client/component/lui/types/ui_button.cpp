@@ -1,54 +1,65 @@
 #include <std_include.hpp>
-#include "loader/component_loader.hpp"
 
 #include "ui_button.hpp"
 #include "ui_text.hpp"
 #include "ui_image.hpp"
+
 #include "../main.hpp"
-#include "../flow_manager.hpp"
-#include "../utils.hpp"
+#include "component/scripting.hpp"
 
 namespace lui
 {
 	ui_button::ui_button()
 	{
-		this->id_ = "uibutton";
+		this->id_ = "UIButton";
+	}
+
+	game::fox::EntityInfo* ui_button::get_entity_info()
+	{
+		return ui_button::get_class_entity_info();
+	}
+
+	game::fox::EntityInfo* ui_button::get_class_entity_info()
+	{
+		return ::utils::fox::entity::register_base<ui_button>("LUI", "UIButton", [](game::fox::EntityInfo* entity_info)
+		{
+			entity_info->super = ui_element::get_class_entity_info();
+		});
+	}
+
+	void ui_button::export_scripts(game::fox::Lua* lua)
+	{
+		const auto entity_info = ui_button::get_class_entity_info();
+
+		game::fox::LuaEntityBase lua_entity{};
+		game::fox::LuaEntityBase_::LuaEntityBase_(&lua_entity, lua, entity_info);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "Create", &ui_button::l_create);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetText", &ui_button::l_set_text);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetSound", &ui_button::l_set_sound);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetCallback", &ui_button::l_set_callback);
 	}
 
 	ui_button_ptr ui_button::create(const button_properties_t& properties)
 	{
-		const auto button = std::make_shared<ui_button>();
+		const auto button = ui_button_ptr::create();
 		button->track();
 
+		button->sound_ = properties.sound;
+		button->callback_ = properties.callback;
 		button->set_handle_mouse(true);
+
 		button->register_event_handler("mousedown", [properties](ui_element& element, const event_t& event)
 		{
-			utils::play_sound(SOUND_SELECT);
+			auto button = element.cast<ui_button>();
+			play_sound(button->sound_);
 
-			const auto action_type = properties.action.index();
-			switch (action_type)
+			try
 			{
-			case 1:
-			{
-				const auto& menu = std::get<std::string>(properties.action);
-				flow_manager::request_menu(menu, false);
-				break;
+				button->callback_();
 			}
-			case 2:
+			catch (const std::exception& e)
 			{
-				const auto& callback = std::get<std::function<void()>>(properties.action);
-				try
-				{
-					callback();
-
-				}
-				catch (const std::exception& e)
-				{
-					console::error("LUI: error executing button callback: %s\n", e.what());
-				}
-
-				break;
-			}
+				console::error("[LUI] error executing button callback: %s\n", e.what());
 			}
 		});
 
@@ -131,8 +142,8 @@ namespace lui
 			bg->animate_to_state("default");
 		}
 
-		this->add_child(bg);
-		this->add_child(text_element);
+		this->add_child(bg.get());
+		this->add_child(text_element.get());
 
 		this->register_event_handler("mouseenter", [bg, text_element](ui_element& element, const event_t& event)
 		{
@@ -140,7 +151,7 @@ namespace lui
 			element.animate_to_state("focus", 50);
 			text_element->animate_to_state("focus");
 			bg->animate_to_state("focus");
-			utils::play_sound(SOUND_SCROLL);
+			play_sound(SOUND_SCROLL);
 		});
 
 		this->register_event_handler("mouseleave", [bg, text_element](ui_element& element, const event_t& event)
@@ -150,5 +161,144 @@ namespace lui
 			text_element->animate_to_state("unfocus");
 			bg->animate_to_state("unfocus");
 		});
+	}
+
+	int ui_button::l_create(game::fox::Lua* lua)
+	{
+		const auto get_uint = [&](std::uint32_t& dest, const char* field)
+		{
+			game::lua::lua_getfield(lua->state, -1, field);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
+			{
+				dest = static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, -1));
+			}
+		};
+
+		const auto get_string = [&](std::string& dest, const char* field)
+		{
+			game::lua::lua_getfield(lua->state, -1, field);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			if (game::lua::lua_type(lua->state, -1) == LUA_TSTRING)
+			{
+				dest = game::lua::lua_tolstring(lua->state, -1, nullptr);
+			}
+		};
+
+		button_properties_t properties{};
+
+		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TTABLE)
+		{
+			game::lua::lua_pushvalue(lua->state, 1);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			get_uint(properties.style, "style");
+			get_uint(properties.sound, "sound");
+			get_string(properties.text, "text");
+
+			{
+				game::lua::lua_getfield(lua->state, -1, "callback");
+
+				if (game::lua::lua_type(lua->state, -1) == LUA_TFUNCTION)
+				{
+					game::lua::lua_pushvalue(lua->state, -1);
+					utils::lua::lua_reference callback(lua->state);
+
+					properties.callback = [state = lua->state, callback = std::move(callback)]()
+					{
+						game::lua::lua_pushinteger(state, callback.get_reference());
+						game::lua::lua_rawget(state, LUA_REGISTRYINDEX);
+
+						if (game::lua::lua_pcall(state, 0, 0, 0) != 0)
+						{
+							const auto error = game::lua::lua_tolstring(state, -1, nullptr);
+							console::error("[LUI] error handling button event \"%s\": %s\n", error);
+							game_lua_pop(state, 1);
+						}
+					};
+				}
+			}
+		}
+
+		const auto button = ui_button::create(properties);
+		game::fox::LuaPushEntity(lua->state, button.get());
+
+		return 1;
+	}
+
+	int ui_button::l_set_text(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
+		{
+			game::lua::luaL_error(lua->state, "SetText: Invalid Arguments - Usage: SetText(element: SetSound, text: string)");
+		}
+
+		const auto element = ::utils::fox::lua_check_entity<ui_button>(lua->state, 1);
+		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
+		const auto text_element = element->get_first_descendant_by_id("UIText");
+
+		if (text_element != nullptr && text_element->is_kind_of<ui_text>())
+		{
+			text_element->cast<ui_text>()->set_text(text);
+		}
+
+		return 0;
+	}
+
+	int ui_button::l_set_sound(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
+		{
+			game::lua::luaL_error(lua->state, "SetSound: Invalid Arguments - Usage: SetSound(element: UIButton, sound: integer)");
+		}
+
+		const auto element = ::utils::fox::lua_check_entity<ui_button>(lua->state, 1);
+		element->sound_ = game::lua::lua_tointeger(lua->state, 2);
+		return 0;
+	}
+
+	int ui_button::l_set_callback(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TFUNCTION)
+		{
+			game::lua::luaL_error(lua->state, "SetCallback: Invalid Arguments - Usage: SetCallback(element: UIButton, callback: function)");
+		}
+
+		const auto element = ::utils::fox::lua_check_entity<ui_button>(lua->state, 1);
+
+		game::lua::lua_pushvalue(lua->state, 2);
+		utils::lua::lua_reference callback(lua->state);
+
+		element->callback_ = [state = lua->state, callback = std::move(callback)]()
+		{
+			game::lua::lua_pushinteger(state, callback.get_reference());
+			game::lua::lua_rawget(state, LUA_REGISTRYINDEX);
+
+			if (game::lua::lua_pcall(state, 0, 0, 0) != 0)
+			{
+				const auto error = game::lua::lua_tolstring(state, -1, nullptr);
+				console::error("[LUI] error handling button event \"%s\": %s\n", error);
+				game_lua_pop(state, 1);
+			}
+		};
+
+		return 0;
 	}
 }

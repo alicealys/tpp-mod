@@ -1,21 +1,45 @@
 #include <std_include.hpp>
-#include "loader/component_loader.hpp"
 
 #include "ui_list.hpp"
-#include "ui_image.hpp"
+
 #include "../main.hpp"
 
 namespace lui
 {
 	ui_list::ui_list()
 	{
-		this->id_ = "uilist";
+		this->id_ = "UIList";
 		this->type_ = UI_LIST;
+	}
+
+	game::fox::EntityInfo* ui_list::get_entity_info()
+	{
+		return ui_list::get_class_entity_info();
+	}
+
+	game::fox::EntityInfo* ui_list::get_class_entity_info()
+	{
+		return ::utils::fox::entity::register_base<ui_list>("LUI", "UIList", [](game::fox::EntityInfo* entity_info)
+		{
+			entity_info->super = ui_element::get_class_entity_info();
+		});
+	}
+
+	void ui_list::export_scripts(game::fox::Lua* lua)
+	{
+		const auto entity_info = ui_list::get_class_entity_info();
+
+		game::fox::LuaEntityBase lua_entity{};
+		game::fox::LuaEntityBase_::LuaEntityBase_(&lua_entity, lua, entity_info);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "Create", &ui_list::l_create);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "AddElement", &ui_list::l_add_element);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "RemoveElement", &ui_list::l_remove_element);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "RemoveAllChildren", &ui_list::l_remove_all_children);
 	}
 
 	ui_list_ptr ui_list::create(const float spacing)
 	{
-		auto list = std::make_shared<ui_list>();
+		auto list = ui_list_ptr::create();
 		list->track();
 		list->spacing_ = spacing;
 		return list;
@@ -23,7 +47,7 @@ namespace lui
 
 	void ui_list::add_child(const ui_element_ptr& child)
 	{
-		if (child == this->shared_from_this())
+		if (child == this)
 		{
 			return;
 		}
@@ -36,12 +60,12 @@ namespace lui
 
 	void ui_list::remove_child(const ui_element_ptr& child)
 	{
-		if (child == this->shared_from_this())
+		if (child == this)
 		{
 			return;
 		}
 
-		if (child->parent_.lock() == this->shared_from_this())
+		if (child->parent_ == this)
 		{
 			ui_element::remove_child(child);
 			this->update_list();
@@ -86,5 +110,47 @@ namespace lui
 
 			offset += container_state.height + this->spacing_;
 		}
+	}
+
+	int ui_list::l_create(game::fox::Lua* lua)
+	{
+		auto spacing = 1.f;
+		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TNUMBER)
+		{
+			spacing = static_cast<float>(game::lua::lua_tonumber(lua->state, 1));
+		}
+
+		const auto list = ui_list::create(spacing);
+		game::fox::LuaPushEntity(lua->state, list.get());
+		return 1;
+	}
+
+	int ui_list::l_add_element(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_list>(lua->state, 1);
+		const auto child = utils::fox::lua_check_entity<ui_element>(lua->state, 2);
+
+		if (element == child)
+		{
+			game::lua::luaL_error(lua->state, "AddElement: tried to add element to itself!");
+		}
+
+		element->add_child(child);
+		return 0;
+	}
+
+	int ui_list::l_remove_element(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_list>(lua->state, 1);
+		const auto child = utils::fox::lua_check_entity<ui_element>(lua->state, 2);
+		element->remove_child(child);
+		return 0;
+	}
+
+	int ui_list::l_remove_all_children(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_list>(lua->state, 1);
+		element->remove_all_children();
+		return 0;
 	}
 }

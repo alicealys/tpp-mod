@@ -28,7 +28,9 @@ namespace game
 
 		WEAK symbol<__int64(const char*)> GetBinaryStringHandle{0x0, 0x14001D960, 0x0, 0x0};
 
-		WEAK symbol<void(lua::lua_State*, void*)> LuaPushEntity{0x0, 0x1400F91E0, 0x0, 0x0};
+		WEAK symbol<void(lua::lua_State*, void*)> LuaPushEntity{0x1400F76D0, 0x1400F91E0, 0x0, 0x0};
+
+		WEAK symbol<Entity*(lua::lua_State*, int)> LuaCheckEntity{0x1400F6510, 0x1400F8020, 0x0, 0x0};
 
 		namespace Array_
 		{
@@ -81,7 +83,52 @@ namespace game
 
 		namespace Script_
 		{
-			WEAK symbol<int*(Script*, int*, __int64*, Lua*, int, int)> CallScriptFunc{0x0, 0x1400EA290, 0x0, 0x0};
+			WEAK symbol<void(Script*, SharedString*, Path*)> Script_{0x1400E8930, 0x1400E9CC0, 0x0, 0x0};
+			WEAK symbol<unsigned int*(Script*, unsigned int*, SharedString*, Lua*, int, int)> CallScriptFunc{0x1400E8F00, 0x1400EA290, 0x0, 0x0};
+		}
+
+		namespace EntityInfo_
+		{
+			WEAK symbol<void(EntityInfo*, unsigned int, const char*, unsigned int)> EntityInfo_{0x140074C90, 0x1400753D0, 0x0, 0x0};
+			WEAK symbol<void(int*, const char*, EntityInfo*)> RegisterEntityInfo{0x14007D210, 0x14007E490, 0x0, 0x0};
+			WEAK symbol<bool(EntityInfo*, EntityInfo*)> IsInherited{0x14007BE60, 0x14007D0E0, 0x0, 0x0};
+		}
+
+		namespace LuaEntityBase_
+		{
+			WEAK symbol<void(LuaEntityBase*, Lua*, EntityInfo*)> LuaEntityBase_{0x1400F7990, 0x1400F94A0, 0x0, 0x0};
+			WEAK symbol<void(LuaEntityBase*, const char*, void*)> DefFunc{0x1400F79D0, 0x1400F94E0, 0x0, 0x0};
+		}
+
+		namespace Entity_
+		{
+			WEAK symbol<void(Entity*)> Entity_{0x1400C0100, 0x1400C1430, 0x0, 0x0};
+		}
+
+		namespace SharedString_
+		{
+			WEAK symbol<void(SharedString*, const char*)> SharedString_{0x14001D0E0, 0x14001D100, 0x0, 0x0};
+			WEAK symbol<void(SharedString*)> SharedString__destructor{0x14001D3B0, 0x14001D3D0, 0x0, 0x0};
+		}
+
+		namespace KernelString_
+		{
+			WEAK symbol<void(KernelString*, const char*)> KernelString_{0x140016490, 0x1400165F0, 0x0, 0x0};
+			WEAK symbol<void(KernelString*)> KernelString__destructor{0x140001130, 0x1400011E0, 0x0, 0x0};
+		}
+
+		namespace Path_
+		{
+			WEAK symbol<void(Path*, KernelString*)> CInitWithString{0x1400858D0, 0x140086D70, 0x0, 0x0};
+			WEAK symbol<void(Path*)> Path__destructor{0x140085760, 0x140086C00, 0x0, 0x0};
+		}
+
+		namespace impl
+		{
+			namespace EntityPtrBase_
+			{
+				template <typename T> symbol<void(EntityPtrBase<T>*, void*)> Set{0x1400B31F0, 0x1400B44C0, 0x0, 0x0};
+			}
 		}
 
 		namespace fs
@@ -226,6 +273,7 @@ namespace game
 			{
 				WEAK symbol<Scene*()> GetDefaultScene{0x1401B5920, 0x140AAA730, 0x0, 0x0};
 				WEAK symbol<void(Scene*, Draw2D*)> Queue{0x1401B5AE0, 0x140AAA8D0, 0x0, 0x0};
+				WEAK symbol<void(Scene*, Draw2D*)> Deqeue{0x1401B52D0, 0x140AAA0E0, 0x0, 0x0};
 			}
 
 			namespace Texture_
@@ -510,12 +558,22 @@ namespace game
 		WEAK symbol<int(lua_State* s, const char* buffer, 
 			size_t size, const char* name)> luaL_loadbuffer{0x141A178E0, 0x141474990, 0x0, 0x0};
 
+		WEAK symbol<__declspec(noreturn) int (lua_State* s, const char*, ...)> luaL_error{0x141A17280, 0x141474330, 0x0, 0x0};
+
 		WEAK symbol<int(lua_State* s, const char*)> luaL_loadstring{0x141A17B30, 0x141474BE0, 0x0, 0x0};
 		WEAK symbol<int(lua_State* s, int, int)> lua_call{0x141A10CC0, 0x14146CAB0, 0x0, 0x0};
 		WEAK symbol<int(lua_State* s, int, int, int)> lua_pcall{0x141A116C0, 0x14146D4B0, 0x0, 0x0};
 
-		WEAK symbol<void(lua_State* L, int, const char*)> lua_getfield{0x140BF2A80, 0x14146CFD0, 0x0, 0x0};
+		WEAK symbol<void(lua_State* L, int, const char*)> lua_getfield{0x141A111E0, 0x14146CFD0, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, int, const char*)> lua_setfield{0x140BF2F30, 0x14146DBF0, 0x0, 0x0};
+
+		WEAK symbol<void(lua_State* L, int)> lua_rawget{0x141A11AA0, 0x14146D890, 0x0, 0x0};
+		WEAK symbol<void(lua_State* L, int)> lua_rawset{0x141A11B20, 0x14146D910, 0x0, 0x0};
+
+		WEAK symbol<int(lua_State* L, int)> luaL_ref{0x141A17FC0, 0x141475070, 0x0, 0x0};
+		WEAK symbol<void(void*, lua_State* L, int, int)> luaL_unref_tpp{0x140BF2BF0, 0x0, 0x0, 0x0};
+		//				 ^ not a mistake
+		WEAK symbol<void(lua_State* L, int, int)> luaL_unref{0x0, 0x1414751A0, 0x0, 0x0};
 
 		WEAK symbol<int(lua_State* L, int)> lua_type{0x141A12300, 0x14146E100, 0x0, 0x0};
 		WEAK symbol<const char*(lua_State* L, int)> lua_typename{0x141A12330, 0x14146E130, 0x0, 0x0};
@@ -523,6 +581,7 @@ namespace game
 		WEAK symbol<int(lua_State* L)> lua_gettop{0x141A112E0, 0x14146D0D0, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, int)> lua_settop{0x141A11F70, 0x14146DD60, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, int)> lua_remove{0x141A11C20, 0x14146DA10, 0x0, 0x0};
+		WEAK symbol<void(lua_State* L, int, int)> lua_createtable{0x141A10E80, 0x14146CC70, 0x0, 0x0};
 
 		WEAK symbol<bool(lua_State* L, int)> lua_toboolean{0x141A120C0, 0x14146DEC0, 0x0, 0x0};
 		WEAK symbol<int(lua_State* L, int)> lua_tointeger{0x141A12120, 0x14146DF20, 0x0, 0x0};
@@ -531,9 +590,11 @@ namespace game
 
 		WEAK symbol<void(lua_State* L)> lua_pushnil{0x141A11930, 0x14146D720, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, const char*)> lua_pushstring{0x141A11970, 0x14146D760, 0x0, 0x0};
+		WEAK symbol<void(lua_State* L, const char*, int)> lua_pushlstring{0x141A118C0, 0x14146D6B0, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, double)> lua_pushnumber{0x141A11950, 0x14146D740, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, int)> lua_pushinteger{0x141A11880, 0x14146D670, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, int)> lua_pushboolean{0x141A11750, 0x14146D540, 0x0, 0x0};
+		WEAK symbol<void(lua_State* L, int)> lua_pushvalue{0x141A119D0, 0x14146D7C0, 0x0, 0x0};
 
 #define game_lua_pop(L,n) game::lua::lua_settop(L, -(n)-1)
 	}

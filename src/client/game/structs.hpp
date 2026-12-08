@@ -489,6 +489,23 @@ namespace game
 
 	namespace lua
 	{
+#define LUA_TNIL		0
+#define LUA_TBOOLEAN		1
+#define LUA_TLIGHTUSERDATA	2
+#define LUA_TNUMBER		3
+#define LUA_TSTRING		4
+#define LUA_TTABLE		5
+#define LUA_TFUNCTION		6
+#define LUA_TUSERDATA		7
+#define LUA_TTHREAD		8
+
+#define LUA_REFNIL		-1
+#define LUA_NOREF		-2
+
+#define LUA_REGISTRYINDEX	(-10000)
+#define LUA_ENVIRONINDEX	(-10001)
+#define LUA_GLOBALSINDEX	(-10002)
+
 		struct lua_State
 		{
 
@@ -733,11 +750,6 @@ namespace game
 			T** array;
 		};
 
-		struct Entity
-		{
-
-		};
-
 		struct RawKeyboardData
 		{
 			__int16 makeCode;
@@ -801,9 +813,56 @@ namespace game
 			char __pad0[16];
 		};
 
-		struct Script
+		struct DataCreationContext
 		{
 
+		};
+
+		struct Data
+		{
+
+		};
+
+		struct EntityInfo
+		{
+			char __pad0[168];
+			fox::SharedString categoryName;
+			char __pad3[8];
+			fox::Data* (__fastcall* dataCreateFunc)(fox::DataCreationContext*);
+			char __pad4[8];
+			fox::SharedString entityName;
+			char __pad5[8];
+			unsigned short align;
+			unsigned short version;
+			char __pad1[4];
+			fox::EntityInfo* super;
+			char __pad2[72];
+			unsigned char flags;
+		};
+
+		struct LuaEntityBase
+		{
+			fox::Lua* lua;
+			fox::EntityInfo* entityInfo;
+		};
+
+		struct Entity;
+
+		struct Entity
+		{
+			struct vtable
+			{
+				fox::EntityInfo* (__fastcall* GetEntityInfo)(fox::Entity*);
+				void(__fastcall* __destructor)(fox::Entity*, char);
+				void(__fastcall* Delete)(fox::Entity*);
+				void(__fastcall* meth_04)(fox::Entity*);
+				void(__fastcall* meth_05)(fox::Entity*);
+				int(__fastcall* meth_06)(fox::Entity*);
+			};
+
+			vtable* __vftable;
+			char __pad0[32];
+			fox::pfimpl pf;
 		};
 
 		struct HashMapBase_unk1
@@ -832,6 +891,54 @@ namespace game
 			int unk5_2;
 			void* unk6;
 		};
+
+		namespace impl
+		{
+			template <typename T>
+			struct EntityPtrBase
+			{
+				T* ptr;
+			};
+
+			struct ScriptImpl
+			{
+				struct vtable
+				{
+
+				};
+
+				vtable* __vftable;
+				unsigned int a1_1;
+				unsigned int a1_2;
+				fox::SharedString string;
+				fox::Path path;
+				void* ptr1;
+				fox::pfimpl id;
+				void* a2;
+				unsigned int a3_1;
+				unsigned int a3_2;
+				void* a4;
+				void* a5;
+				void* a6;
+				void* ptr2;
+			};
+		}
+
+		struct Script
+		{
+			struct vtable
+			{
+
+			};
+
+			vtable* __vftable;
+			char __pad0[32];
+			fox::pfimpl pf;
+			fox::SharedString string;
+			fox::Path path;
+			fox::impl::ScriptImpl* impl;
+		};
+
 
 		namespace fio
 		{

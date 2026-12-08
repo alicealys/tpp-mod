@@ -9,151 +9,22 @@
 #include "command.hpp"
 #include "scripting.hpp"
 
+#include "lui/main.hpp"
+
 #include <utils/io.hpp>
 #include <utils/hook.hpp>
 #include <utils/flags.hpp>
 #include <utils/string.hpp>
 
-#define LUA_TNIL		0
-#define LUA_TBOOLEAN		1
-#define LUA_TLIGHTUSERDATA	2
-#define LUA_TNUMBER		3
-#define LUA_TSTRING		4
-#define LUA_TTABLE		5
-#define LUA_TFUNCTION		6
-#define LUA_TUSERDATA		7
-#define LUA_TTHREAD		8
-
-#define LUA_REGISTRYINDEX	(-10000)
-#define LUA_ENVIRONINDEX	(-10001)
-#define LUA_GLOBALSINDEX	(-10002)
-
 namespace scripting
 {
-	lua_lock::lua_lock()
-	{
-		game::fox::LuaAutoPtr_::LuaAutoPtr_(&this->instance_, 1, 1, nullptr);
-	}
-
-	lua_lock::~lua_lock()
-	{
-		game::fox::LuaAutoPtr_::LuaAutoPtr__destructor(&this->instance_);
-	}
-
-	game::fox::LuaAutoPtr* lua_lock::get_instance()
-	{
-		return &this->instance_;
-	}
-
-	game::fox::Lua* lua_lock::get_lua()
-	{
-		return this->instance_.lua;
-	}
-
-	game::lua::lua_State* lua_lock::get_lua_state()
-	{
-		return this->instance_.lua->state;
-	}
-
-	lua_scoped_global_policy::lua_scoped_global_policy(game::lua::lua_State* state, int a2)
-	{
-		game::fox::LuaScopedGlobalPolicy_::LuaScopedGlobalPolicy_(&this->instance_, state, a2);
-	}
-
-	lua_scoped_global_policy::~lua_scoped_global_policy()
-	{
-		game::fox::LuaScopedGlobalPolicy_::LuaScopedGlobalPolicy__destructor(&this->instance_);
-	}
-
-	lua_value::lua_value(game::lua::lua_State* state, int index)
-	{
-		this->type_ = game::lua::lua_type(state, index);
-		size_t len{};
-		switch (this->type_)
-		{
-		case LUA_TBOOLEAN:
-			this->value_ = game::lua::lua_toboolean(state, index);
-			break;
-		case LUA_TNUMBER:
-			this->value_ = game::lua::lua_tonumber(state, index);
-			break;
-		case LUA_TSTRING:
-			this->value_ = game::lua::lua_tolstring(state, index, &len);
-			break;
-		}
-	}
-
-	std::int32_t lua_value::get_type() const
-	{
-		return this->type_;
-	}
-
-	bool lua_value::is_bool() const
-	{
-		return this->type_ == LUA_TBOOLEAN;
-	}
-
-	bool lua_value::get_bool() const
-	{
-		return std::get<bool>(this->value_);
-	}
-
-	double lua_value::get_number() const
-	{
-		return std::get<double>(this->value_);
-	}
-
-	bool lua_value::is_number() const
-	{
-		return this->type_ == LUA_TNUMBER;
-	}
-
-	bool lua_value::is_true() const
-	{
-		return this->is_bool() && this->get_bool();
-	}
-
-	std::string lua_value::get_string() const
-	{
-		return std::get<std::string>(this->value_);
-	}
-
-	bool lua_value::is_string() const
-	{
-		return this->type_ == LUA_TSTRING;
-	}
-
-	std::string lua_value::to_string() const
-	{
-		switch (this->type_)
-		{
-		case LUA_TNIL:
-			return "nil";
-		case LUA_TBOOLEAN:
-			return this->get_bool() ? "true" : "false";
-		case LUA_TNUMBER:
-			return utils::string::va("%g", this->get_number());
-		case LUA_TSTRING:
-			return this->get_string();
-		case LUA_TTABLE:
-			return "[table]";
-		case LUA_TUSERDATA:
-			return "[userdata]";
-		case LUA_TFUNCTION:
-			return "[function]";
-		case LUA_TLIGHTUSERDATA:
-			return "[lightuserdata]";
-		case LUA_TTHREAD:
-			return "[thread]";
-		}
-
-		return "[unknown]";
-	}
-
 	namespace
 	{
 		utils::hook::detour tpp_game_core_init_hook;
 		utils::hook::detour lua_new_state_hook;
+		utils::hook::detour lual_load_buffer_hook;
+		utils::hook::detour lua_file_stream_callback_create_hook;
+		utils::hook::detour stream_callback_wait_command_hook;
 
 		bool loading_custom_script = false;
 
@@ -173,19 +44,13 @@ namespace scripting
 				return;
 			}
 
-			loading_custom_script = true;
-			const auto _0 = gsl::finally([&]
-			{
-				loading_custom_script = false;
-			});
-
 			print_loading_script(path);
 
-			const auto lock = acquire_lock();
+			const auto lock = utils::lua::acquire_lock();
 
-			lua_scoped_global_policy policy{lock->get_lua_state(), 0};
+			utils::lua::lua_scoped_global_policy policy{lock->get_lua_state(), 0};
 
-			if (game::lua::luaL_loadbuffer(lock->get_lua_state(), data.data(), data.size(), path.data()) != 0 ||
+			if (lual_load_buffer_hook.invoke<int>(lock->get_lua_state(), data.data(), data.size(), path.data()) != 0 ||
 				game::lua::lua_pcall(lock->get_lua_state(), 0, 0, 0) != 0)
 			{
 				size_t size{};
@@ -229,7 +94,23 @@ namespace scripting
 			}
 		}
 
-		utils::hook::detour lual_load_buffer_hook;
+		std::string get_script_path(const std::string& path)
+		{
+			std::string real_path = path;
+
+			if (real_path.starts_with("@"))
+			{
+				real_path = real_path.substr(1);
+			}
+
+			if (real_path.starts_with("/"))
+			{
+				real_path = real_path.substr(1);
+			}
+
+			return real_path;
+		}
+
 		int lual_load_buffer_stub(game::lua::lua_State* state, const char* buffer, size_t size, const char* name)
 		{
 			if (loading_custom_script)
@@ -237,24 +118,15 @@ namespace scripting
 				return lual_load_buffer_hook.invoke<int>(state, buffer, size, name);
 			}
 
-			std::string name_ = name;
-			if (name_.starts_with("@"))
-			{
-				name_ = name_.substr(1);
-			}
-
-			if (name_.starts_with("/"))
-			{
-				name_ = name_.substr(1);
-			}
+			const auto path = get_script_path(name);
 
 			if (var_lua_dump->current.enabled())
 			{
-				utils::io::write_file("tpp-mod/dump/lua/"s + name_, std::string(buffer, size));
+				utils::io::write_file("tpp-mod/dump/lua/"s + path, std::string(buffer, size));
 			}
 
 			std::string data;
-			if (filesystem::read_file(name_, &data))
+			if (filesystem::read_file(path, &data))
 			{
 				console::info("[lua] Overriding script \"%s\"", name);
 				return lual_load_buffer_hook.invoke<int>(state, data.data(), data.size(), name);
@@ -453,7 +325,7 @@ namespace scripting
 
 		void script_var_command(const command::params& params)
 		{
-			const auto lock = acquire_lock();
+			const auto lock = utils::lua::acquire_lock();
 			const auto state = lock->get_lua_state();
 
 			if (state == nullptr)
@@ -708,7 +580,7 @@ namespace scripting
 			const auto argc = game::lua::lua_gettop(state);
 			for (auto i = 0; i < argc; i++)
 			{
-				const auto value = lua_value(state, i + 1);
+				const auto value = utils::lua::lua_stateless_value(state, i + 1);
 				buffer.append(value.to_string());
 
 				if (i < argc - 1)
@@ -725,7 +597,7 @@ namespace scripting
 		{
 			lua_func_register_functions_hook.invoke<void>();
 
-			const auto lock = acquire_lock();
+			const auto lock = utils::lua::acquire_lock();
 			const auto bind = game::luaext::lua_bind_start(lock->get_lua_state(), "TppMod", 0, 0, 1);
 			if (bind)
 			{
@@ -742,17 +614,44 @@ namespace scripting
 				game::luaext::lua_bind_closure(bind, "Print", l_print, 1, 0, 0);
 				game::luaext::lua_bind_end(bind, 0, 0, 0);
 			}
+
+			lui::bind_lua(lock->get_lua());
+		}
+
+		void lua_file_stream_callback_create_stub(void** stream, const char* path, game::fox::Buffer* buffer)
+		{
+			std::string data;
+			const auto script_path = get_script_path(path);
+			if (filesystem::read_file(script_path, &data))
+			{
+				*stream = nullptr;
+				buffer->data = reinterpret_cast<char*>(game::fox::KernelAllocAligned(data.size(), 0x10));
+				buffer->size = data.size();
+				buffer->capacity = data.size();
+				std::memcpy(buffer->data, data.data(), data.size());
+			}
+			else
+			{
+				return lua_file_stream_callback_create_hook.invoke<void>(stream, path, buffer);
+			}
+		}
+
+		void stream_callback_wait_command_stub(void* stream, int* result)
+		{
+			if (stream == nullptr)
+			{
+				*result = 0;
+			}
+			else
+			{
+				stream_callback_wait_command_hook.invoke<void>(stream, result);
+			}
 		}
 	}
 
-	std::unique_ptr<lua_lock> acquire_lock()
+	std::optional<utils::lua::lua_stateless_value> script_exec(const std::string& code)
 	{
-		return std::make_unique<lua_lock>();
-	}
-
-	std::optional<lua_value> script_exec(const std::string& code)
-	{
-		const auto lock = acquire_lock();
+		const auto lock = utils::lua::acquire_lock();
 		const auto state = lock->get_lua_state();
 
 		if (state == nullptr)
@@ -760,7 +659,7 @@ namespace scripting
 			return {};
 		}
 
-		lua_scoped_global_policy policy{lock->get_lua_state(), 0};
+		utils::lua::lua_scoped_global_policy policy{lock->get_lua_state(), 0};
 
 		loading_custom_script = true;
 		const auto _0 = gsl::finally([&]
@@ -778,7 +677,7 @@ namespace scripting
 			return {};
 		}
 
-		return {lua_value(state, -1)};
+		return {utils::lua::lua_stateless_value(state, -1)};
 	}
 
 	class component final : public component_interface
@@ -801,6 +700,11 @@ namespace scripting
 			lual_load_buffer_hook.create(game::lua::luaL_loadbuffer, lual_load_buffer_stub);
 
 			lua_func_register_functions_hook.create(SELECT_VALUE(0x14017A0A0, 0x14017CAD0, 0x0, 0x0), lua_func_register_functions_stub);
+
+			lua_file_stream_callback_create_hook.create(SELECT_VALUE(0x14006B0F0, 0x14006B9A0, 0x0, 0x0), lua_file_stream_callback_create_stub);
+			stream_callback_wait_command_hook.create(SELECT_VALUE(0x141A63260, 0x1414BD3A0, 0x0, 0x0), stream_callback_wait_command_stub);
+
+			utils::hook::set(SELECT_VALUE(0x1424B6B38, 0x141A638D8, 0x0, 0x0), l_print);
 
 			command::add("script_var", [](const command::params& params)
 			{

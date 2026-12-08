@@ -12,6 +12,8 @@
 #include "../matchmaking.hpp"
 #include "../game_socket.hpp"
 
+#include "utils/shared_string.hpp"
+
 #include <utils/io.hpp>
 #include <utils/hook.hpp>
 #include <utils/string.hpp>
@@ -61,9 +63,8 @@ namespace text_chat::lobby
 				return;
 			}
 
-			const auto lock = scripting::acquire_lock();
-			static auto func_name = game::fox::GetBinaryStringHandle("OnPlayerSay");
-			auto a2 = 0;
+			const auto lock = utils::lua::acquire_lock();
+			utils::fox::shared_string func_name = "OnPlayerSay";
 
 			const auto ruleset_data = ruleset->unk2 != nullptr ? ruleset->unk2->rulesetData : nullptr;
 			const auto player = ruleset->players[player_index];
@@ -73,7 +74,8 @@ namespace text_chat::lobby
 			game::fox::LuaPushEntity(lock->get_lua_state(), player);
 			game::lua::lua_pushstring(lock->get_lua_state(), message.data());
 
-			game::fox::Script_::CallScriptFunc(ruleset->script, &a2, &func_name, lock->get_lua(), 4, 0);
+			auto result = 0u;
+			game::fox::Script_::CallScriptFunc(ruleset->script, &result, func_name, lock->get_lua(), 4, 0);
 		}
 
 		std::wstring get_steam_player_name(game::steam_id user)

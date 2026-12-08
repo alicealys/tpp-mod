@@ -2,7 +2,8 @@
 
 #include "game/game.hpp"
 #include "object.hpp"
-#include "../scripting.hpp"
+#include "../renderer.hpp"
+#include "utils/entity.hpp"
 
 namespace lui
 {
@@ -86,6 +87,7 @@ namespace lui
 		perspective_t perspective;
 		float alpha;
 		float rotation;
+		renderer* renderer;
 	};
 
 	struct animation_state_t
@@ -149,7 +151,7 @@ namespace lui
 	};
 
 	class ui_element;
-	using ui_element_ptr = std::shared_ptr<ui_element>;
+	using ui_element_ptr = ::utils::fox::entity_ptr<ui_element>;
 
 	struct event_t
 	{
@@ -157,7 +159,7 @@ namespace lui
 		event_t(const std::string& name);
 
 		std::string name{};
-		std::weak_ptr<ui_element> target{};
+		ui_element* target{};
 		bool immediate{};
 		bool dispatch_children{};
 		object params{};
@@ -180,7 +182,7 @@ namespace lui
 		UI_TIMER,
 	};
 
-	class ui_element : public std::enable_shared_from_this<ui_element>
+	class ui_element : public utils::fox::entity
 	{
 		friend class ui_button;
 		friend class ui_image;
@@ -192,6 +194,12 @@ namespace lui
 	public:
 		ui_element();
 		~ui_element();
+
+		void destroy() override;
+		game::fox::EntityInfo* get_entity_info() override;
+
+		static game::fox::EntityInfo* get_class_entity_info();
+		static void export_scripts(game::fox::Lua* lua);
 
 		ui_element(const ui_element&) = delete;
 		ui_element(ui_element&&) = delete;
@@ -213,7 +221,7 @@ namespace lui
 		ui_element_ptr get_last_child();
 
 		void register_animation_state(const std::string& name, const element_state_t& state);
-		void animate_to_state(const std::string& name, const std::int32_t duration = 0, const std::uint32_t = ANIMATE_NORMAL);
+		bool animate_to_state(const std::string& name, const std::int32_t duration = 0, const std::uint32_t = ANIMATE_NORMAL);
 		void animate_in_sequence(const std::vector<animation_sequence_t::entry_t>& entries);
 
 		void get_rect(rect_t& rect);
@@ -254,7 +262,49 @@ namespace lui
 		static ui_element_ptr create();
 
 		object metadata{};
-		sol::table lua_metadata;
+
+		static int l_create(game::fox::Lua* lua);
+
+		static int l_get_id(game::fox::Lua* lua);
+		static int l_set_id(game::fox::Lua* lua);
+
+		static int l_get_first_child(game::fox::Lua* lua);
+		static int l_get_last_child(game::fox::Lua* lua);
+		static int l_get_all_children(game::fox::Lua* lua);
+		static int l_get_first_descendant_by_id(game::fox::Lua* lua);
+		static int l_add_element(game::fox::Lua* lua);
+		static int l_remove_all_children(game::fox::Lua* lua);
+		static int l_remove_element(game::fox::Lua* lua);
+		static int l_close(game::fox::Lua* lua);
+
+		static int l_animate_to_state(game::fox::Lua* lua);
+		static int l_register_animation_state(game::fox::Lua* lua);
+
+		static int l_set_handle_mouse(game::fox::Lua* lua);
+		static int l_set_handle_mouse_move(game::fox::Lua* lua);
+		static int l_set_handle_keys(game::fox::Lua* lua);
+		static int l_set_mouse_blocking(game::fox::Lua* lua);
+		static int l_set_needs_key_catcher(game::fox::Lua* lua);
+		static int l_is_mouse_in(game::fox::Lua* lua);
+		static int l_make_draggable(game::fox::Lua* lua);
+		static int l_set_display(game::fox::Lua* lua);
+
+		static int l_get_rect(game::fox::Lua* lua);
+		static int l_set_rect(game::fox::Lua* lua);
+
+		static int l_register_event_handler(game::fox::Lua* lua);
+		static int l_dispatch_event(game::fox::Lua* lua);
+
+		template <typename T>
+		T* cast()
+		{
+			if (this->is_kind_of<T>())
+			{
+				return reinterpret_cast<T*>(this);
+			}
+
+			throw std::runtime_error("UIElement not of required type");
+		}
 
 	private:
 		virtual void update();
@@ -273,7 +323,7 @@ namespace lui
 		void dispatch_event_internal(const event_t& event);
 
 		std::list<ui_element_ptr> children_{};
-		std::weak_ptr<ui_element> parent_{};
+		ui_element* parent_{};
 
 		std::unordered_map<std::string, element_state_t> states_{};
 		std::unordered_map<std::string, event_handler_t> event_handlers_{};
@@ -285,6 +335,7 @@ namespace lui
 		input_state_t input_state_{};
 		rect_t client_rect_{};
 		bool needs_key_catcher_{};
+		bool display_ = true;
 
 		std::string id_{};
 

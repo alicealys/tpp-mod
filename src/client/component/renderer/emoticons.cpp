@@ -126,7 +126,12 @@ namespace renderer
 		{
 			const auto has_custom_emoticons = load_emoticon_pack();
 
-			const auto emoticon_list_data = utils::nt::load_resource(RESOURCE_EMOTICON_LIST);
+			std::string emoticon_list_data;
+			if (!utils::io::read_file("tpp-mod/emoticon_list.json", &emoticon_list_data))
+			{
+				emoticon_list_data = utils::nt::load_resource(RESOURCE_EMOTICON_LIST);
+			}
+
 			auto data = nlohmann::json::parse(emoticon_list_data, nullptr, false);
 			if (data.is_discarded())
 			{
@@ -347,7 +352,11 @@ namespace renderer
 		public:
 			void pre_load() override
 			{
-
+				command::add("reload_emoticons", []
+				{
+					destroy_emoticons();
+					load_emoticons();
+				});
 			}
 
 			void game_initialized() override

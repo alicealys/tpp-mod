@@ -1,7 +1,7 @@
 #include <std_include.hpp>
-#include "loader/component_loader.hpp"
 
 #include "ui_image.hpp"
+
 #include "../main.hpp"
 #include "../renderer.hpp"
 #include "../utils.hpp"
@@ -78,7 +78,7 @@ namespace lui
 
 	ui_image::ui_image()
 	{
-		this->id_ = "uiimage";
+		this->id_ = "UIImage";
 		this->type_ = UI_IMAGE;
 	}
 
@@ -96,8 +96,90 @@ namespace lui
 		this->free_texture_resource(TEXTURE_LAYER);
 	}
 
+	game::fox::EntityInfo* ui_image::get_entity_info()
+	{
+		return ui_image::get_class_entity_info();
+	}
+
+	int ui_image::l_create(game::fox::Lua* lua)
+	{
+		const auto dg_instance = game::fox::gr::dg::GetDgInstance();
+		if (dg_instance == nullptr)
+		{
+			game::lua::luaL_error(lua->state, "[LUI] cannot create UIImage instance, DgDx11 not initialized");
+			return 0;
+		}
+
+		auto element = ui_image::create();
+		game::fox::LuaPushEntity(lua->state, element.get());
+		return 1;
+	}
+
+	int ui_image::l_set_texture(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2)
+		{
+			game::lua::luaL_error(lua->state, "SetTexture: Invalid Arguments - Usage: SetTexture(path|hash: string, (optional) type: integer)");
+			return 0;
+		}
+
+		const auto element = ::utils::fox::lua_check_entity<ui_image>(lua->state, 1);
+		const auto path = game::lua::lua_tolstring(lua->state, 2, nullptr);
+
+		if (path == nullptr)
+		{
+			game::lua::luaL_error(lua->state, "SetTexture: Invalid Arguments - Usage: SetTexture(path|hash: string, (optional) type: integer)");
+			return 0;
+		}
+
+		std::uint32_t type = TEXTURE_BASE;
+		if (game::lua::lua_gettop(lua->state) >= 3)
+		{
+			type = static_cast<std::uint32_t>(game::lua::lua_tonumber(lua->state, 2));
+		}
+
+		if (std::strstr(path, "0x") == path)
+		{
+			const auto hash = std::strtoull(path, nullptr, 16);
+			element->set_texture(hash, type);
+		}
+		else
+		{
+			element->set_texture(path, type);
+		}
+
+		return 0;
+	}
+
+	game::fox::EntityInfo* ui_image::get_class_entity_info()
+	{
+		return ::utils::fox::entity::register_base<ui_image>("LUI", "UIImage", [](game::fox::EntityInfo* entity_info)
+		{
+			entity_info->super = ui_element::get_class_entity_info();
+		});
+	}
+
+	void ui_image::export_scripts(game::fox::Lua* lua)
+	{
+		const auto entity_info = ui_image::get_class_entity_info();
+
+		game::fox::LuaEntityBase lua_entity{};
+		game::fox::LuaEntityBase_::LuaEntityBase_(&lua_entity, lua, entity_info);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "Create", &ui_image::l_create);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetTexture", &ui_image::l_set_texture);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetBaseTexture", &ui_image::l_set_texture_type<TEXTURE_BASE>);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetMaskTexture", &ui_image::l_set_texture_type<TEXTURE_MASK>);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetLayerTexture", &ui_image::l_set_texture_type<TEXTURE_LAYER>);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetScreenTexture", &ui_image::l_set_texture_type<TEXTURE_SCREEN>);
+	}
+
 	void ui_image::draw_internal(const draw_info_t& draw_info) const
 	{
+		if (draw_info.renderer == nullptr)
+		{
+			return;
+		}
+
 		const auto& state = this->animation_state_.current_state;
 
 		float color[4]{};
@@ -113,7 +195,8 @@ namespace lui
 		renderer_params.rotation = draw_info.rotation;
 		std::memcpy(&renderer_params.perspective, &draw_info.perspective, sizeof(renderer_params.perspective));
 
-		renderer::add_draw_material(this->material_->resource.data, draw_info.rect.left, draw_info.rect.top, width, height, color, &renderer_params);
+		draw_info.renderer->add_draw_material(this->material_->resource.data, draw_info.rect.left, draw_info.rect.top, 
+			width, height, color, &renderer_params);
 	}
 
 	void ui_image::set_uv_center(float u, float v, const std::uint32_t type)
@@ -258,34 +341,37 @@ namespace lui
 		}
 	}
 
-	ui_image_ptr ui_image::create()
+	void ui_image::create_material()
 	{
-		const auto image = std::make_shared<ui_image>();
-		image->track();
-
 		game::fox::StringId material_id{};
 		material_id.id = 0x189F16095D8A;
-		game::fox::gr::Material_::Create(&image->material_, &material_id);
+		game::fox::gr::Material_::Create(&this->material_, &material_id);
 
 		for (auto i = 0; i < TEXTURE_COUNT; i++)
 		{
-			image->textures_[i].texture.data = 0;
+			this->textures_[i].texture.data = 0;
 
-			image->textures_[i].uv_center[0] = 0.f;
-			image->textures_[i].uv_center[1] = 0.f;
+			this->textures_[i].uv_center[0] = 0.f;
+			this->textures_[i].uv_center[1] = 0.f;
 
-			image->textures_[i].uv_shift[0] = 0.f;
-			image->textures_[i].uv_shift[1] = 0.f;
+			this->textures_[i].uv_shift[0] = 0.f;
+			this->textures_[i].uv_shift[1] = 0.f;
 
-			image->textures_[i].uv_repeat[0] = 1.f;
-			image->textures_[i].uv_repeat[1] = 1.f;
+			this->textures_[i].uv_repeat[0] = 1.f;
+			this->textures_[i].uv_repeat[1] = 1.f;
 
-			image->textures_[i].blend = 1.f;
+			this->textures_[i].blend = 1.f;
 		}
 
-		image->set_shader("fox_2d_Basic_LyMUL");
-		image->set_texture("/Assets/tpp/common_source/ui/common_texture/cm_wht_64.ftex", TEXTURE_BASE);
+		this->set_shader("fox_2d_Basic_LyMUL");
+		this->set_texture("/Assets/tpp/common_source/ui/common_texture/cm_wht_64.ftex", TEXTURE_BASE);
+	}
 
+	ui_image_ptr ui_image::create()
+	{
+		const auto image = ui_image_ptr::create();
+		image->create_material();
+		image->track();
 		return image;
 	}
 }

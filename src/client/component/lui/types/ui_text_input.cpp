@@ -15,7 +15,7 @@ namespace lui
 
 	ui_text_input::ui_text_input()
 	{
-		this->id_ = "uitextinput";
+		this->id_ = "UITextInput";
 		this->type_ = UI_TEXT_INPUT;
 	}
 
@@ -36,6 +36,34 @@ namespace lui
 
 			++i;
 		}
+	}
+
+	game::fox::EntityInfo* ui_text_input::get_entity_info()
+	{
+		return ui_text_input::get_class_entity_info();
+	}
+
+	game::fox::EntityInfo* ui_text_input::get_class_entity_info()
+	{
+		return ::utils::fox::entity::register_base<ui_text_input>("LUI", "UITextInput", [](game::fox::EntityInfo* entity_info)
+		{
+			entity_info->super = ui_text::get_class_entity_info();
+		});
+	}
+
+	void ui_text_input::export_scripts(game::fox::Lua* lua)
+	{
+		const auto entity_info = ui_text_input::get_class_entity_info();
+
+		game::fox::LuaEntityBase lua_entity{};
+		game::fox::LuaEntityBase_::LuaEntityBase_(&lua_entity, lua, entity_info);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "Create", &ui_text_input::l_create);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetInput", &ui_text_input::l_set_input);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetHintText", &ui_text_input::l_set_hint_text);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetCursor", &ui_text_input::l_set_cursor);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetFocused", &ui_text_input::l_set_focused);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetFormatted", &ui_text_input::l_set_formatted);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "Clear", &ui_text_input::l_clear);
 	}
 
 	void ui_text_input::draw_internal(const draw_info_t& draw_info) const
@@ -63,17 +91,9 @@ namespace lui
 		const auto width = (draw_info.rect.right - draw_info.rect.left);
 		const auto height = (draw_info.rect.bottom - draw_info.rect.top);
 
-		auto buffer = this->buffer_.data();
-
-		auto flags = 0u;
-		if (!this->formatted_)
-		{
-			flags |= ::renderer::text_flag_unformatted;
-		}
-
 		const auto cursor_width = ::renderer::calc_text_width("_", state.height);
-		const auto text_width = ::renderer::calc_text_width(buffer, state.height, flags, 0.f, nullptr, this->cursor_);
-		const auto hint_text_width = ::renderer::calc_text_width(this->hint_text_.data(), state.height, flags, 0.f, nullptr, this->cursor_);
+		const auto text_width = ::renderer::calc_text_width(this->buffer_.data(), state.height, this->flags_, 0.f, nullptr, this->cursor_);
+		const auto hint_text_width = ::renderer::calc_text_width(this->hint_text_.data(), state.height, this->flags_, 0.f, nullptr, this->cursor_);
 
 		auto x = draw_info.rect.left;
 		auto hint_x = x;
@@ -112,21 +132,21 @@ namespace lui
 		renderer_params.rotation = draw_info.rotation;
 		std::memcpy(&renderer_params.perspective, &draw_info.perspective, sizeof(renderer_params.perspective));
 
-		if (buffer[0] == 0)
+		if (this->buffer_.empty() || this->buffer_[0] == 0)
 		{
-			renderer::add_draw_text(this->hint_text_.data(), state.height, hint_x, y, hint_color, outline_color, flags,
-				width, height, false, &renderer_params);
+			draw_info.renderer->add_draw_text(this->hint_text_.data(), this->hint_text_.size(), 
+				state.height, hint_x, y, hint_color, outline_color, this->flags_, width, height, false, &renderer_params);
 		}
 
 		if (this->has_focus())
 		{
-			renderer::add_draw_text_with_cursor(buffer, state.height, x, y, color, outline_color, flags,
-				width, this->cursor_, &renderer_params);
+			draw_info.renderer->add_draw_text_with_cursor(this->buffer_.data(), this->buffer_.size(), state.height, 
+				x, y, color, outline_color, this->flags_, width, this->cursor_, &renderer_params);
 		}
 		else
 		{
-			renderer::add_draw_text(buffer, state.height, x, y, color, outline_color, flags,
-				width, height, false, &renderer_params);
+			draw_info.renderer->add_draw_text(this->buffer_.data(), this->buffer_.size(), state.height, 
+				x, y, color, outline_color, this->flags_, width, height, false, &renderer_params);
 		}
 	}
 
@@ -138,7 +158,7 @@ namespace lui
 		}
 	}
 
-	bool ui_text_input::add_char(char c)
+	bool ui_text_input::add_char(wchar_t c)
 	{
 		if (!::renderer::is_char_printable(c))
 		{
@@ -146,12 +166,12 @@ namespace lui
 		}
 
 		const auto buffer = this->buffer_.data();
-		if (std::strlen(buffer) >= this->buffer_.size())
+		if (std::wcslen(buffer) >= this->buffer_.size())
 		{
 			return false;
 		}
 
-		std::memmove(buffer + this->cursor_ + 1, buffer + this->cursor_, this->buffer_.size() - this->cursor_);
+		std::memmove(buffer + this->cursor_ + 1, buffer + this->cursor_, (this->buffer_.size() - this->cursor_) * sizeof(wchar_t));
 		buffer[this->cursor_] = c;
 		this->cursor_++;
 
@@ -221,7 +241,7 @@ namespace lui
 		case 0x7F:
 			return this->handle_delete();
 		default:
-			return this->add_char(static_cast<char>(key));
+			return this->add_char(static_cast<wchar_t>(key));
 		}
 	}
 
@@ -246,8 +266,9 @@ namespace lui
 		}
 
 		auto buffer = this->buffer_.data();
+
 		std::memmove(buffer + this->cursor_ - 1, buffer + this->cursor_,
-			std::strlen(buffer) + 1 - this->cursor_);
+			(std::wcslen(buffer) + 1 - this->cursor_) * sizeof(wchar_t));
 		this->cursor_--;
 		return true;
 	}
@@ -299,14 +320,14 @@ namespace lui
 		if (this->has_focus() && !this->had_focus_)
 		{
 			event_t event("gain_focus");
-			event.target = this->shared_from_this();
+			event.target = this;
 			event.immediate = true;
 			this->dispatch_event(event);
 		}
 		else if (!this->has_focus() && this->had_focus_)
 		{
 			event_t event("lose_focus");
-			event.target = this->shared_from_this();
+			event.target = this;
 			event.immediate = true;
 			this->dispatch_event(event);
 		}
@@ -316,15 +337,12 @@ namespace lui
 
 	void ui_text_input::send_input_event(const std::string& name)
 	{
-		const auto len = std::strlen(this->buffer_.data());
-		const std::string data = {this->buffer_.data(), len};
-
 		static event_t event;
 		event.name = name;
 		event.immediate = true;
 		event.dispatch_children = false;
-		event.target = this->shared_from_this();
-		event.params.set("data", data);
+		event.target = this;
+		event.params.set("data", utils::string::utf16_to_utf8(this->buffer_));
 		event.params.set("cursor", this->cursor_);
 
 		this->dispatch_event(event);
@@ -332,7 +350,7 @@ namespace lui
 
 	ui_text_input_ptr ui_text_input::create()
 	{
-		auto input = std::make_shared<ui_text_input>();
+		auto input = ui_text_input_ptr::create();
 		input->track();
 		input->set_needs_key_catcher(true);
 		input->set_handle_mouse(true);
@@ -379,12 +397,13 @@ namespace lui
 	void ui_text_input::set_input(const std::string& data)
 	{
 		this->cursor_ = 0;
-		strncpy_s(this->buffer_.data(), this->buffer_.size(), data.data(), _TRUNCATE);
+		const auto data_w = utils::string::utf8_to_utf16(data);
+		wcsncpy_s(this->buffer_.data(), this->buffer_.size(), data_w.data(), _TRUNCATE);
 	}
 
 	std::string ui_text_input::get_input()
 	{
-		return this->buffer_;
+		return utils::string::utf16_to_utf8(this->buffer_);
 	}
 
 	void ui_text_input::set_cursor(const std::int32_t cursor)
@@ -402,7 +421,7 @@ namespace lui
 
 	void ui_text_input::set_hint_text(const std::string& text)
 	{
-		this->hint_text_ = text;
+		this->hint_text_ = utils::string::utf8_to_utf16(text);
 	}
 
 	void ui_text_input::clear()
@@ -442,5 +461,94 @@ namespace lui
 		}
 
 		return -1;
+	}
+
+	int ui_text_input::l_create(game::fox::Lua* lua)
+	{
+		const auto element = ui_text_input::create();
+		game::fox::LuaPushEntity(lua->state, element.get());
+		return 1;
+	}
+
+	int ui_text_input::l_set_input(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
+		{
+			game::lua::luaL_error(lua->state, "SetInput: Invalid Arguments - Usage: SetInput(element: UITextInput, text: string)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
+		element->set_input(text);
+		return 0;
+	}
+
+	int ui_text_input::l_set_hint_text(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
+		{
+			game::lua::luaL_error(lua->state, "SetInput: Invalid Arguments - Usage: SetInput(element: UITextInput, text: string)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
+		element->set_hint_text(text);
+		return 0;
+	}
+
+	int ui_text_input::l_set_cursor(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
+		{
+			game::lua::luaL_error(lua->state, "SetCursor: Invalid Arguments - Usage: SetCursor(element: UITextInput, cursor: integer)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto cursor = game::lua::lua_tointeger(lua->state, 2);
+		element->set_cursor(cursor);
+		return 0;
+	}
+
+	int ui_text_input::l_set_focused(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			game::lua::luaL_error(lua->state, "SetFocused: Invalid Arguments - Usage: SetCursor(element: UITextInput, focused: boolean)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto focused = game::lua::lua_toboolean(lua->state, 2);
+		element->set_focused(focused);
+		return 0;
+	}
+
+	int ui_text_input::l_set_formatted(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			game::lua::luaL_error(lua->state, "SetFormatted: Invalid Arguments - Usage: SetFormatted(element: UITextInput, formatted: boolean)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto focused = game::lua::lua_toboolean(lua->state, 2);
+		element->set_formatted(focused);
+		return 0;
+	}
+
+	int ui_text_input::l_clear(game::fox::Lua* lua)
+	{
+		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		element->clear();
+		return 0;
 	}
 }
