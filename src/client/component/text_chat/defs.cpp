@@ -68,8 +68,11 @@ namespace text_chat
 		return true;
 	}
 
-	std::size_t clean_message(const std::wstring& msg, wchar_t* out, const std::size_t max_len)
+	std::wstring clean_message(const std::wstring& msg, const std::size_t max_len)
 	{
+		std::wstring out;
+		out.resize(max_len);
+
 		std::size_t index = 0;
 		const auto count = std::min(msg.size(), max_len);
 
@@ -83,7 +86,9 @@ namespace text_chat
 			out[index++] = msg[i];
 		}
 
-		return index;
+		out.resize(index);
+
+		return out;
 	}
 
 	void clear()

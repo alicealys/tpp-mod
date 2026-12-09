@@ -56,6 +56,7 @@ namespace text_chat::ui
 			float font_height;
 			float line_height;
 			float width;
+			float message_display_width;
 			float height;
 			float scrollbar_width = 6.f;
 			float chat_direction = 1.f;
@@ -213,7 +214,6 @@ namespace text_chat::ui
 				color_outline[2] = 0.f;
 				color_outline[3] = alpha;
 
-				const auto display_width = chat_settings.width - chat_settings.margin * 2.f - chat_settings.scrollbar_width;
 				const auto height = chat_settings.chat_direction * (message.lines * chat_settings.font_height + chat_settings.margin);
 				
 				y_offset -= height;
@@ -233,7 +233,7 @@ namespace text_chat::ui
 				if (pos_y * chat_settings.chat_direction <= y * chat_settings.chat_direction)
 				{
 					renderer::draw_text(r, message.buffer, chat_settings.font_height, x + chat_settings.margin, pos_y,
-						color, color_outline, renderer::text_flag_word_wrapping, display_width);
+						color, color_outline, renderer::text_flag_word_wrapping, chat_settings.message_display_width);
 				}
 			}
 			
@@ -411,6 +411,7 @@ namespace text_chat::ui
 			chat_settings.line_height = chat_settings.base_line_height * scale;
 			chat_settings.height = var_chat_height->current.get_int() * chat_settings.line_height;
 			chat_settings.chat_direction = var_chat_direction->current.get_int() == 0 ? 1.f : -1.f;
+			chat_settings.message_display_width = chat_settings.width - chat_settings.margin * 2.f - chat_settings.scrollbar_width;
 		}
 
 		void draw_chat(renderer::draw2d_t*, game::fox::gr::dg::plugins::Draw2DRenderer* r)
@@ -474,11 +475,15 @@ namespace text_chat::ui
 		}
 		
 		set_chat_settings();
+		const auto clean_text = clean_message(msg, chat_message_buffer_len);
+		const auto wrapped_text = renderer::wrap_text(clean_text.data(), chat_settings.font_height,
+			chat_settings.message_display_width, true);
 
 		chat_state.access([&](chat_state_t& state)
 		{
 			auto& message = state.messages.emplace_front();
-			clean_message(msg, message.buffer, chat_message_buffer_len);
+			wcsncpy_s(message.buffer, ARRAYSIZE(message.buffer), wrapped_text.data(), _TRUNCATE);
+
 			message.time = std::chrono::high_resolution_clock::now();
 
 			const auto display_width = chat_settings.width - chat_settings.margin * 2.f - chat_settings.scrollbar_width;

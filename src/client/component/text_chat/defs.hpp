@@ -85,7 +85,7 @@ namespace text_chat
 	bool is_chat_enabled();
 	bool can_use_chat();
 
-	std::size_t clean_message(const std::wstring& msg, wchar_t* out, const std::size_t max_len);
+	std::wstring clean_message(const std::wstring& msg, const std::size_t max_len);
 
 	void clear();
 

@@ -57,6 +57,9 @@ namespace renderer
 
 			auto result_width = 0.f;
 
+			const auto height = base_height * 1.f;
+			const auto width = 1.f * height;
+
 			for (auto i = 0; i < length; i++)
 			{
 				if (text[i] == 0)
@@ -66,16 +69,6 @@ namespace renderer
 
 				const auto idx = ascii_to_wchar(text[i]);
 				const auto glyph_info = &font_data.wide_char_glyphs[idx];
-
-				const auto height = base_height * 1.f;
-				const auto width = 1.f * height;
-
-				if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph_info->metrics.f9 * width >= line_width)
-				{
-					result_width = 0.f;
-					offset_x = 0.f;
-					offset_y += height;
-				}
 
 				if ((flags & text_flag_unformatted) == 0 && text[i] == '^' && get_color_code(text[i + 1], color))
 				{
@@ -93,6 +86,14 @@ namespace renderer
 				{
 					i += emoticon_length;
 
+					const auto emoticon_width = emoticon->ratio * height;
+					if ((flags & text_flag_word_wrapping) != 0 && offset_x + emoticon_width >= line_width)
+					{
+						result_width = 0.f;
+						offset_x = 0.f;
+						offset_y += height;
+					}
+
 					if ((flags & text_flag_outline) == 0)
 					{
 						const auto force_color = (emoticon->flags & emoticon_flag_force_color) != 0;
@@ -100,7 +101,15 @@ namespace renderer
 					}
 
 					offset_x += emoticon->ratio * height;
+					result_width += emoticon_width;
 					continue;
+				}
+
+				if ((flags & text_flag_word_wrapping) != 0 && text[i] != '\n' && offset_x + glyph_info->metrics.f9 * width >= line_width)
+				{
+					result_width = 0.f;
+					offset_x = 0.f;
+					offset_y += height;
 				}
 
 				const auto x1 = glyph_info->metrics.f7 * width + offset_x + start_x;
@@ -108,72 +117,71 @@ namespace renderer
 				const auto y1 = -1.f * (glyph_info->metrics.f8 * height) + offset_y + start_y;
 				const auto y2 = glyph_info->metrics.f6 * height + y1;
 
-				auto vertices = reinterpret_cast<vertex_buffer*>(game::fox::gr::dg::DynamicVertexBuffer_::GetBuffer(
-					instance->parameters->vertexBuffer, &instance->buffer, &instance->size, 144));
-				std::memset(vertices, 0, sizeof(vertex_buffer));
-
-				vertices->v[0][0] = x1;
-				vertices->v[0][1] = y1;
-				vertices->v[0][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[0][3]) = -1;
-				vertices->v[0][4] = glyph_info->metrics.f1;
-				vertices->v[0][5] = glyph_info->metrics.f2;
-
-				vertices->v[1][0] = x2;
-				vertices->v[1][1] = y1;
-				vertices->v[1][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[1][3]) = -1;
-				vertices->v[1][4] = glyph_info->metrics.f3;
-				vertices->v[1][5] = glyph_info->metrics.f2;
-
-				vertices->v[2][0] = x1;
-				vertices->v[2][1] = y2;
-				vertices->v[2][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[2][3]) = -1;
-				vertices->v[2][4] = glyph_info->metrics.f1;
-				vertices->v[2][5] = glyph_info->metrics.f4;
-
-				vertices->v[3][0] = x2;
-				vertices->v[3][1] = y2;
-				vertices->v[3][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[3][3]) = -1;
-				vertices->v[3][4] = glyph_info->metrics.f3;
-				vertices->v[3][5] = glyph_info->metrics.f4;
-
-				vertices->v[4][0] = vertices->v[2][0];
-				vertices->v[4][1] = vertices->v[2][1];
-				vertices->v[4][2] = 0.f;
-				vertices->v[4][3] = vertices->v[2][3];
-				vertices->v[4][4] = vertices->v[2][4];
-				vertices->v[4][5] = vertices->v[2][5];
-
-				vertices->v[5][0] = vertices->v[1][0];
-				vertices->v[5][1] = vertices->v[1][1];
-				vertices->v[5][2] = 0.f;
-				vertices->v[5][3] = vertices->v[1][3];
-				vertices->v[5][4] = vertices->v[1][4];
-				vertices->v[5][5] = vertices->v[1][5];
-				++vertices;
-
 				if (i != caret_index)
 				{
 					switch (text[i])
 					{
-					case '\t':
-						offset_x += width * 2.f;
-						result_width += width * 2.f;
-						break;
 					case '\n':
 						result_width = 0.f;
 						offset_x = 0.f;
 						offset_y += height;
-						break;
+						continue;
+					case ' ':
+					case '\t':
+						offset_x += (glyph_info->metrics.f9 * width);
+						result_width += (glyph_info->metrics.f9 * width);
+						continue;
 					default:
 						offset_x += (glyph_info->metrics.f9 * width);
 						result_width += (glyph_info->metrics.f9 * width);
 						break;
 					}
 				}
+
+				const auto vertices = reinterpret_cast<vertex_buffer*>(game::fox::gr::dg::DynamicVertexBuffer_::GetBuffer(
+					instance->parameters->vertexBuffer, &instance->buffer, &instance->size, 144));
+
+				vertices->v[0].x = x1;
+				vertices->v[0].y = y1;
+				vertices->v[0].z = 0.f;
+				vertices->v[0].color = 0xFFFFFFFF;
+				vertices->v[0].u = glyph_info->metrics.f1;
+				vertices->v[0].v = glyph_info->metrics.f2;
+
+				vertices->v[1].x = x2;
+				vertices->v[1].y = y1;
+				vertices->v[1].z = 0.f;
+				vertices->v[1].color = 0xFFFFFFFF;
+				vertices->v[1].u = glyph_info->metrics.f3;
+				vertices->v[1].v = glyph_info->metrics.f2;
+
+				vertices->v[2].x = x1;
+				vertices->v[2].y = y2;
+				vertices->v[2].z = 0.f;
+				vertices->v[2].color = 0xFFFFFFFF;
+				vertices->v[2].u = glyph_info->metrics.f1;
+				vertices->v[2].v = glyph_info->metrics.f4;
+
+				vertices->v[3].x = x2;
+				vertices->v[3].y = y2;
+				vertices->v[3].z = 0.f;
+				vertices->v[3].color = 0xFFFFFFFF;
+				vertices->v[3].u = glyph_info->metrics.f3;
+				vertices->v[3].v = glyph_info->metrics.f4;
+
+				vertices->v[4].x = vertices->v[2].x;
+				vertices->v[4].y = vertices->v[2].y;
+				vertices->v[4].z = 0.f;
+				vertices->v[4].color = vertices->v[2].color;
+				vertices->v[4].u = vertices->v[2].u;
+				vertices->v[4].v = vertices->v[2].v;
+
+				vertices->v[5].x = vertices->v[1].x;
+				vertices->v[5].y = vertices->v[1].y;
+				vertices->v[5].z = 0.f;
+				vertices->v[5].color = vertices->v[1].color;
+				vertices->v[5].u = vertices->v[1].u;
+				vertices->v[5].v = vertices->v[1].v;
 
 				game::fox::gr::dg::CommandBuffer_::SetTexture(instance->commandBuffer, 8, glyph_info->texture_handle);
 				game::fox::gr::dg::CommandBuffer_::SetVector(instance->commandBuffer, 35, &color_vec, 0);
@@ -208,6 +216,9 @@ namespace renderer
 
 			auto result_width = 0.f;
 
+			const auto height = base_height * 1.f;
+			const auto width = 1.f * height;
+
 			for (auto i = 0; i < length; i++)
 			{
 				if (text[i] == 0)
@@ -217,9 +228,6 @@ namespace renderer
 
 				const auto idx = static_cast<std::uint16_t>(text[i]);
 				const auto glyph_info = &font_data.wide_char_glyphs[idx];
-
-				const auto height = base_height * 1.f;
-				const auto width = 1.f * height;
 
 				if ((flags & text_flag_unformatted) == 0 && text[i] == '^' && get_color_code(text[i + 1], color))
 				{
@@ -252,10 +260,11 @@ namespace renderer
 					}
 
 					offset_x += emoticon_width;
+					result_width += emoticon_width;
 					continue;
 				}
 
-				if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph_info->metrics.f9 * width >= line_width)
+				if ((flags & text_flag_word_wrapping) != 0 && text[i] != '\n' && offset_x + glyph_info->metrics.f9 * width >= line_width)
 				{
 					result_width = 0.f;
 					offset_x = 0.f;
@@ -267,72 +276,71 @@ namespace renderer
 				const auto y1 = -1.f * (glyph_info->metrics.f8 * height) + offset_y + start_y;
 				const auto y2 = glyph_info->metrics.f6 * height + y1;
 
-				auto vertices = reinterpret_cast<vertex_buffer*>(game::fox::gr::dg::DynamicVertexBuffer_::GetBuffer(
-					instance->parameters->vertexBuffer, &instance->buffer, &instance->size, 144));
-				std::memset(vertices, 0, sizeof(vertex_buffer));
-
-				vertices->v[0][0] = x1;
-				vertices->v[0][1] = y1;
-				vertices->v[0][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[0][3]) = -1;
-				vertices->v[0][4] = glyph_info->metrics.f1;
-				vertices->v[0][5] = glyph_info->metrics.f2;
-
-				vertices->v[1][0] = x2;
-				vertices->v[1][1] = y1;
-				vertices->v[1][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[1][3]) = -1;
-				vertices->v[1][4] = glyph_info->metrics.f3;
-				vertices->v[1][5] = glyph_info->metrics.f2;
-
-				vertices->v[2][0] = x1;
-				vertices->v[2][1] = y2;
-				vertices->v[2][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[2][3]) = -1;
-				vertices->v[2][4] = glyph_info->metrics.f1;
-				vertices->v[2][5] = glyph_info->metrics.f4;
-
-				vertices->v[3][0] = x2;
-				vertices->v[3][1] = y2;
-				vertices->v[3][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[3][3]) = -1;
-				vertices->v[3][4] = glyph_info->metrics.f3;
-				vertices->v[3][5] = glyph_info->metrics.f4;
-
-				vertices->v[4][0] = vertices->v[2][0];
-				vertices->v[4][1] = vertices->v[2][1];
-				vertices->v[4][2] = 0.f;
-				vertices->v[4][3] = vertices->v[2][3];
-				vertices->v[4][4] = vertices->v[2][4];
-				vertices->v[4][5] = vertices->v[2][5];
-
-				vertices->v[5][0] = vertices->v[1][0];
-				vertices->v[5][1] = vertices->v[1][1];
-				vertices->v[5][2] = 0.f;
-				vertices->v[5][3] = vertices->v[1][3];
-				vertices->v[5][4] = vertices->v[1][4];
-				vertices->v[5][5] = vertices->v[1][5];
-				++vertices;
-
 				if (i != caret_index)
 				{
 					switch (text[i])
 					{
-					case '\t':
-						offset_x += width * 2.f;
-						result_width += width * 2.f;
-						break;
 					case '\n':
 						result_width = 0.f;
 						offset_x = 0.f;
 						offset_y += height;
-						break;
+						continue;
+					case '\t':
+					case ' ':
+						offset_x += (glyph_info->metrics.f9 * width);
+						result_width += (glyph_info->metrics.f9 * width);
+						continue;
 					default:
 						offset_x += (glyph_info->metrics.f9 * width);
 						result_width += (glyph_info->metrics.f9 * width);
 						break;
 					}
 				}
+
+				const auto vertices = reinterpret_cast<vertex_buffer*>(game::fox::gr::dg::DynamicVertexBuffer_::GetBuffer(
+					instance->parameters->vertexBuffer, &instance->buffer, &instance->size, 144));
+
+				vertices->v[0].x = x1;
+				vertices->v[0].y = y1;
+				vertices->v[0].z = 0.f;
+				vertices->v[0].color = 0xFFFFFFFF;
+				vertices->v[0].u = glyph_info->metrics.f1;
+				vertices->v[0].v = glyph_info->metrics.f2;
+
+				vertices->v[1].x = x2;
+				vertices->v[1].y = y1;
+				vertices->v[1].z = 0.f;
+				vertices->v[1].color = 0xFFFFFFFF;
+				vertices->v[1].u = glyph_info->metrics.f3;
+				vertices->v[1].v = glyph_info->metrics.f2;
+
+				vertices->v[2].x = x1;
+				vertices->v[2].y = y2;
+				vertices->v[2].z = 0.f;
+				vertices->v[2].color = 0xFFFFFFFF;
+				vertices->v[2].u = glyph_info->metrics.f1;
+				vertices->v[2].v = glyph_info->metrics.f4;
+
+				vertices->v[3].x = x2;
+				vertices->v[3].y = y2;
+				vertices->v[3].z = 0.f;
+				vertices->v[3].color = 0xFFFFFFFF;
+				vertices->v[3].u = glyph_info->metrics.f3;
+				vertices->v[3].v = glyph_info->metrics.f4;
+
+				vertices->v[4].x = vertices->v[2].x;
+				vertices->v[4].y = vertices->v[2].y;
+				vertices->v[4].z = 0.f;
+				vertices->v[4].color = vertices->v[2].color;
+				vertices->v[4].u = vertices->v[2].u;
+				vertices->v[4].v = vertices->v[2].v;
+
+				vertices->v[5].x = vertices->v[1].x;
+				vertices->v[5].y = vertices->v[1].y;
+				vertices->v[5].z = 0.f;
+				vertices->v[5].color = vertices->v[1].color;
+				vertices->v[5].u = vertices->v[1].u;
+				vertices->v[5].v = vertices->v[1].v;
 
 				game::fox::gr::dg::CommandBuffer_::SetTexture(instance->commandBuffer, 8, glyph_info->texture_handle);
 				game::fox::gr::dg::CommandBuffer_::SetVector(instance->commandBuffer, 35, &color_vec, 0);
@@ -550,10 +558,6 @@ namespace renderer
 
 			for (auto i = 0; i < custom_metrics->str_len; i++)
 			{
-				auto vertices = reinterpret_cast<vertex_buffer*>(game::fox::gr::dg::DynamicVertexBuffer_::GetBuffer(
-					instance->parameters->vertexBuffer, &instance->buffer, &instance->size, 144));
-				std::memset(vertices, 0, sizeof(vertex_buffer));
-
 				const auto c = custom_metrics->string[i];
 				const auto c_next = custom_metrics->string[i + 1];
 				const auto glyph_info = &font_data.wide_char_glyphs[c];
@@ -592,48 +596,50 @@ namespace renderer
 				const auto y1 = -1.f * (glyph_info->metrics.f8 * height) + offset_y;
 				const auto y2 = glyph_info->metrics.f6 * height + y1;
 
-				vertices->v[0][0] = x1;
-				vertices->v[0][1] = y1;
-				vertices->v[0][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[0][3]) = -1;
-				vertices->v[0][4] = glyph_info->metrics.f1;
-				vertices->v[0][5] = glyph_info->metrics.f2;
+				const auto vertices = reinterpret_cast<vertex_buffer*>(game::fox::gr::dg::DynamicVertexBuffer_::GetBuffer(
+					instance->parameters->vertexBuffer, &instance->buffer, &instance->size, 144));
 
-				vertices->v[1][0] = x2;
-				vertices->v[1][1] = y1;
-				vertices->v[1][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[1][3]) = -1;
-				vertices->v[1][4] = glyph_info->metrics.f3;
-				vertices->v[1][5] = glyph_info->metrics.f2;
+				vertices->v[0].x = x1;
+				vertices->v[0].y = y1;
+				vertices->v[0].z = 0.f;
+				vertices->v[0].color = 0xFFFFFFFF;
+				vertices->v[0].u = glyph_info->metrics.f1;
+				vertices->v[0].v = glyph_info->metrics.f2;
 
-				vertices->v[2][0] = x1;
-				vertices->v[2][1] = y2;
-				vertices->v[2][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[2][3]) = -1;
-				vertices->v[2][4] = glyph_info->metrics.f1;
-				vertices->v[2][5] = glyph_info->metrics.f4;
+				vertices->v[1].x = x2;
+				vertices->v[1].y = y1;
+				vertices->v[1].z = 0.f;
+				vertices->v[1].color = 0xFFFFFFFF;
+				vertices->v[1].u = glyph_info->metrics.f3;
+				vertices->v[1].v = glyph_info->metrics.f2;
 
-				vertices->v[3][0] = x2;
-				vertices->v[3][1] = y2;
-				vertices->v[3][2] = 0.f;
-				*reinterpret_cast<int*>(&vertices->v[3][3]) = -1;
-				vertices->v[3][4] = glyph_info->metrics.f3;
-				vertices->v[3][5] = glyph_info->metrics.f4;
+				vertices->v[2].x = x1;
+				vertices->v[2].y = y2;
+				vertices->v[2].z = 0.f;
+				vertices->v[2].color = 0xFFFFFFFF;
+				vertices->v[2].u = glyph_info->metrics.f1;
+				vertices->v[2].v = glyph_info->metrics.f4;
 
-				vertices->v[4][0] = vertices->v[2][0];
-				vertices->v[4][1] = vertices->v[2][1];
-				vertices->v[4][2] = 0.f;
-				vertices->v[4][3] = vertices->v[2][3];
-				vertices->v[4][4] = vertices->v[2][4];
-				vertices->v[4][5] = vertices->v[2][5];
+				vertices->v[3].x = x2;
+				vertices->v[3].y = y2;
+				vertices->v[3].z = 0.f;
+				vertices->v[3].color = 0xFFFFFFFF;
+				vertices->v[3].u = glyph_info->metrics.f3;
+				vertices->v[3].v = glyph_info->metrics.f4;
 
-				vertices->v[5][0] = vertices->v[1][0];
-				vertices->v[5][1] = vertices->v[1][1];
-				vertices->v[5][2] = 0.f;
-				vertices->v[5][3] = vertices->v[1][3];
-				vertices->v[5][4] = vertices->v[1][4];
-				vertices->v[5][5] = vertices->v[1][5];
-				++vertices;
+				vertices->v[4].x = vertices->v[2].x;
+				vertices->v[4].y = vertices->v[2].y;
+				vertices->v[4].z = 0.f;
+				vertices->v[4].color = vertices->v[2].color;
+				vertices->v[4].u = vertices->v[2].u;
+				vertices->v[4].v = vertices->v[2].v;
+
+				vertices->v[5].x = vertices->v[1].x;
+				vertices->v[5].y = vertices->v[1].y;
+				vertices->v[5].z = 0.f;
+				vertices->v[5].color = vertices->v[1].color;
+				vertices->v[5].u = vertices->v[1].u;
+				vertices->v[5].v = vertices->v[1].v;
 
 				offset_x += (glyph_info->metrics.f9 * width) + spacing;
 
@@ -669,18 +675,21 @@ namespace renderer
 			return 0.f;
 		}
 
-		const auto count = static_cast<int>(std::strlen(text));
-		if (max_len == -1)
+		if (max_len < 0)
 		{
-			max_len = count;
+			max_len = 0xFFFF;
 		}
 
 		auto offset_x = 0.f;
 		auto prev_offset = 0.f;
 
-		const auto capped_length = std::min(max_len, count);
-		for (auto i = 0; i < capped_length; i++)
+		for (auto i = 0; i < max_len; i++)
 		{
+			if (text[i] == 0)
+			{
+				break;
+			}
+
 			const auto width = 1.f * height;
 			const auto char_idx = static_cast<std::uint16_t>(ascii_to_wchar(text[i]));
 			const auto glyph = &font_data.wide_char_glyphs[char_idx];
@@ -696,6 +705,13 @@ namespace renderer
 			if ((flags & text_flag_unformatted) == 0 && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
 			{
 				i += emoticon_length;
+
+				const auto emoticon_width = emoticon->ratio * height;
+				if ((flags & text_flag_word_wrapping) != 0 && offset_x > 0.f && offset_x + emoticon_width >= line_width)
+				{
+					offset_x = 0.f;
+				}
+
 				offset_x += height * emoticon->ratio;
 				continue;
 			}
@@ -705,7 +721,7 @@ namespace renderer
 				continue;
 			}
 
-			if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph->metrics.f9 * width >= line_width)
+			if ((flags & text_flag_word_wrapping) != 0 && offset_x > 0.f && offset_x + glyph->metrics.f9 * width >= line_width)
 			{
 				prev_offset = std::max(prev_offset, offset_x);
 				offset_x = 0.f;
@@ -718,12 +734,15 @@ namespace renderer
 
 			switch (text[i])
 			{
-			case '\t':
-				offset_x += width * 2.f;
-				break;
 			case '\n':
 				prev_offset = std::max(prev_offset, offset_x);
 				offset_x = 0.f;
+
+				if (line_count != nullptr)
+				{
+					(*line_count)++;
+				}
+
 				break;
 			default:
 				offset_x += (glyph->metrics.f9 * width);
@@ -742,18 +761,21 @@ namespace renderer
 			return 0.f;
 		}
 
-		const auto count = static_cast<int>(std::wcslen(text));
-		if (max_len == -1)
+		if (max_len < 0)
 		{
-			max_len = count;
+			max_len = 0xFFFF;
 		}
 
 		auto offset_x = 0.f;
 		auto prev_offset = 0.f;
 
-		const auto capped_length = std::min(max_len, count);
-		for (auto i = 0; i < capped_length; i++)
+		for (auto i = 0; i < max_len; i++)
 		{
+			if (text[i] == 0)
+			{
+				break;
+			}
+
 			const auto width = 1.f * height;
 			const auto char_idx = static_cast<std::uint16_t>(text[i]);
 			const auto glyph = &font_data.wide_char_glyphs[char_idx];
@@ -769,6 +791,13 @@ namespace renderer
 			if ((flags & text_flag_unformatted) == 0 && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
 			{
 				i += emoticon_length;
+
+				const auto emoticon_width = emoticon->ratio * height;
+				if ((flags & text_flag_word_wrapping) != 0 && offset_x > 0.f && offset_x + emoticon_width >= line_width)
+				{
+					offset_x = 0.f;
+				}
+
 				offset_x += height * emoticon->ratio;
 				continue;
 			}
@@ -778,7 +807,7 @@ namespace renderer
 				continue;
 			}
 
-			if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph->metrics.f9 * width >= line_width)
+			if ((flags & text_flag_word_wrapping) != 0 && offset_x > 0.f && offset_x + glyph->metrics.f9 * width >= line_width)
 			{
 				prev_offset = std::max(prev_offset, offset_x);
 				offset_x = 0.f;
@@ -791,12 +820,15 @@ namespace renderer
 
 			switch (text[i])
 			{
-			case '\t':
-				offset_x += width * 2.f;
-				break;
 			case '\n':
 				prev_offset = std::max(prev_offset, offset_x);
 				offset_x = 0.f;
+
+				if (line_count != nullptr)
+				{
+					(*line_count)++;
+				}
+
 				break;
 			default:
 				offset_x += (glyph->metrics.f9 * width);

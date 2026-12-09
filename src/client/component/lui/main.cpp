@@ -17,6 +17,8 @@
 #include "types/ui_text_input.hpp"
 #include "types/ui_list.hpp"
 
+#include "component/renderer/utils.hpp"
+
 #include "../command.hpp"
 #include "../scheduler.hpp"
 
@@ -111,11 +113,45 @@ namespace lui
 			game::lua::lua_pushstring(state, str);
 			return 1;
 		}
+
+		int l_wrap_text(game::lua::lua_State* state)
+		{
+			if (game::lua::lua_gettop(state) < 3 ||
+				game::lua::lua_type(state, 1) != LUA_TSTRING ||
+				game::lua::lua_type(state, 2) != LUA_TNUMBER ||
+				game::lua::lua_type(state, 3) != LUA_TNUMBER)
+			{
+				game::lua::luaL_error(state, "WrapText: Invalid arguments - Usage: "
+					"WrapText(text: string, height: float, maxWidth: float, (optional) formatted: boolean)");
+			}
+
+			const auto text = game::lua::lua_tolstring(state, 1, nullptr);
+			if (text == nullptr)
+			{
+				return 0;
+			}
+
+			const auto height = static_cast<float>(game::lua::lua_tonumber(state, 2));
+			const auto width = static_cast<float>(game::lua::lua_tonumber(state, 3));
+
+			auto formatted = true;
+			if (game::lua::lua_gettop(state) >= 4 && game::lua::lua_type(state, 4) == LUA_TBOOLEAN)
+			{
+				formatted = game::lua::lua_toboolean(state, 4);
+			}
+
+			const auto text_w = utils::string::utf8_to_utf16(text);
+			const auto wrapped_text_w = ::renderer::wrap_text(text_w.data(), height, width, formatted);
+			const auto wrapped_text = utils::string::utf16_to_utf8(wrapped_text_w);
+
+			game::lua::lua_pushlstring(state, wrapped_text.data(), static_cast<int>(wrapped_text.size()));
+			return 1;
+		}
 	}
 
 	void bind_lua(game::fox::Lua* lua)
 	{
-		if (!lui_enabled->current.enabled())
+		if (game::environment::is_dedi() || !lui_enabled->current.enabled())
 		{
 			return;
 		}
@@ -134,6 +170,7 @@ namespace lui
 			game::luaext::lua_bind_closure(bind, "RegisterModule", l_register_module, 1, 0, 0);
 			game::luaext::lua_bind_closure(bind, "PlaySound", l_play_sound, 1, 0, 0);
 			game::luaext::lua_bind_closure(bind, "GetLangText", l_play_sound, 1, 0, 0);
+			game::luaext::lua_bind_closure(bind, "WrapText", l_wrap_text, 1, 0, 0);
 			game::luaext::lua_bind_constant(bind, "HIDE_FLAG_PAUSED", hide_flag_paused, 1);
 			game::luaext::lua_bind_constant(bind, "HIDE_FLAG_DEAD", hide_flag_dead, 1);
 			game::luaext::lua_bind_constant(bind, "HIDE_FLAG_PAD_MASK", hide_flag_pad_mask, 1);
@@ -144,6 +181,25 @@ namespace lui
 			game::luaext::lua_bind_constant(bind, "TEXTURE_TYPE_LAYER", texture_type_layer, 1);
 			game::luaext::lua_bind_constant(bind, "TEXTURE_TYPE_SCREEN", texture_type_screen, 1);
 			game::luaext::lua_bind_constant(bind, "BUTTON_STYLE_DEFAULT", button_style_default, 1);
+			game::luaext::lua_bind_constant(bind, "ANIMATE_ONCE", animate_mode_once, 1);
+			game::luaext::lua_bind_constant(bind, "ANIMATE_REPEAT", animate_mode_repeat, 1);
+			game::luaext::lua_bind_constant(bind, "ANIMATE_LOOP", animate_mode_loop, 1);
+			game::luaext::lua_bind_constant(bind, "ANCHOR_TOP", ANCHOR_TOP, 1);
+			game::luaext::lua_bind_constant(bind, "ANCHOR_LEFT", ANCHOR_LEFT, 1);
+			game::luaext::lua_bind_constant(bind, "ANCHOR_RIGHT", ANCHOR_RIGHT, 1);
+			game::luaext::lua_bind_constant(bind, "ANCHOR_BOTTOM", ANCHOR_BOTTOM, 1);
+			game::luaext::lua_bind_constant(bind, "ANCHOR_TOPLEFT", ANCHOR_TOPLEFT, 1);
+			game::luaext::lua_bind_constant(bind, "ANCHOR_TOPRIGHT", ANCHOR_TOPRIGHT, 1);
+			game::luaext::lua_bind_constant(bind, "ANCHOR_BOTTOMLEFT", ANCHOR_BOTTOMLEFT, 1);
+			game::luaext::lua_bind_constant(bind, "ANCHOR_BOTTOMRIGHT", ANCHOR_BOTTOMRIGHT, 1);
+			game::luaext::lua_bind_constant(bind, "ANCHOR_ALL", ANCHOR_ALL, 1);
+			game::luaext::lua_bind_constant(bind, "ALIGN_LEFT", ALIGN_LEFT, 1);
+			game::luaext::lua_bind_constant(bind, "ALIGN_RIGHT", ALIGN_RIGHT, 1);
+			game::luaext::lua_bind_constant(bind, "ALIGN_CENTER", ALIGN_CENTER, 1);
+			game::luaext::lua_bind_constant(bind, "ALIGN_TOP", ALIGN_TOP, 1);
+			game::luaext::lua_bind_constant(bind, "ALIGN_MIDDLE", ALIGN_MIDDLE, 1);
+			game::luaext::lua_bind_constant(bind, "ALIGN_BOTTOM", ALIGN_BOTTOM, 1);
+
 			game::luaext::lua_bind_end(bind, 0, 0, 0);
 		}
 	}

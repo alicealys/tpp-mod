@@ -314,10 +314,10 @@ namespace lui
 
 		switch (this->animation_state_.mode)
 		{
-		case ANIMATE_REPEAT:
+		case animate_mode_repeat:
 			diff_msec %= this->animation_state_.duration;
 			break;
-		case ANIMATE_LOOP:
+		case animate_mode_loop:
 		{
 			const auto times_over = diff_msec / this->animation_state_.duration;
 			const auto mod = diff_msec % this->animation_state_.duration;
@@ -413,7 +413,7 @@ namespace lui
 		const auto next_index = (this->animation_sequence_.current_entry + 1) % this->animation_sequence_.entries.size();
 		this->animation_sequence_.current_entry = next_index;
 		const auto& entry = this->animation_sequence_.entries[next_index];
-		this->animate_to_state_internal(*entry.state, entry.duration, ANIMATE_NORMAL);
+		this->animate_to_state_internal(*entry.state, entry.duration, animate_mode_once);
 	}
 
 	void ui_element::calculate_rect(const rect_t& parent_rect, rect_t& rect) const

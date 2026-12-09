@@ -27,7 +27,6 @@ namespace lui
 		ALIGN_LEFT = 0,
 		ALIGN_RIGHT = 1,
 		ALIGN_CENTER = 2,
-
 		ALIGN_TOP = 0,
 		ALIGN_MIDDLE = 1,
 		ALIGN_BOTTOM = 2
@@ -35,9 +34,9 @@ namespace lui
 
 	enum animation_mode_t
 	{
-		ANIMATE_NORMAL = 0,
-		ANIMATE_REPEAT = 1,
-		ANIMATE_LOOP = 2,
+		animate_mode_once = 0,
+		animate_mode_repeat = 1,
+		animate_mode_loop = 2,
 	};
 
 	struct rect_t
@@ -233,7 +232,7 @@ namespace lui
 		ui_element_ptr get_last_child();
 
 		void register_animation_state(const std::string& name, const element_state_t& state);
-		bool animate_to_state(const std::string& name, const std::int32_t duration = 0, const std::uint32_t = ANIMATE_NORMAL);
+		bool animate_to_state(const std::string& name, const std::int32_t duration = 0, const std::uint32_t = animate_mode_once);
 		void animate_in_sequence(const std::vector<animation_sequence_t::entry_t>& entries);
 
 		void get_rect(rect_t& rect);

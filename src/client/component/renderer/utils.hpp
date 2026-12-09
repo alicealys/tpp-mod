@@ -12,9 +12,19 @@ namespace renderer
 		unsigned char v;
 	};
 
+	struct glyph_vertex
+	{
+		float x;
+		float y;
+		float z;
+		std::uint32_t color;
+		float u;
+		float v;
+	};
+
 	struct vertex_buffer
 	{
-		float v[6][6];
+		glyph_vertex v[6];
 	};
 
 	struct params_t
@@ -40,6 +50,8 @@ namespace renderer
 	int get_font_type();
 
 	wchar_t ascii_to_wchar(char c);
+
+	std::wstring wrap_text(const wchar_t* text, float height, float line_width, bool formatted = true);
 
 	void execute_push(game::fox::gr::dg::plugins::Draw2DRenderer* instance, unsigned char flags);
 	void execute_pop(game::fox::gr::dg::plugins::Draw2DRenderer* instance, unsigned char flags);

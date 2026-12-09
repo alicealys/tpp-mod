@@ -6,6 +6,7 @@
 
 #include "draw.hpp"
 #include "fonts.hpp"
+#include "emoticons.hpp"
 #include "../scheduler.hpp"
 
 #include <utils/hook.hpp>
@@ -567,6 +568,105 @@ namespace renderer
 		}
 
 		return static_cast<wchar_t>(wch);
+	}
+
+	std::wstring wrap_text(const wchar_t* text, float height, float line_width, bool formatted)
+	{
+		if (height >= line_width)
+		{
+			return text;
+		}
+
+		constexpr const auto max_word_length = 32;
+
+		auto offset_x = 0.f;
+		auto last_space_text = -1ll;
+		auto last_space_buffer = -1ll;
+
+		std::wstring buffer;
+
+		for (auto i = 0ull; ; i++)
+		{
+			if (text[i] == 0)
+			{
+				break;
+			}
+
+			const auto width = 1.f * height;
+			const auto char_idx = static_cast<std::uint16_t>(text[i]);
+			const auto glyph = &font_data.wide_char_glyphs[char_idx];
+
+			if (formatted && text[i] == '^' && get_color_code(text[i + 1], nullptr))
+			{
+				buffer.append(&text[i], &text[i + 2]);
+				++i;
+				continue;
+			}
+
+			auto emoticon_length = 0u;
+			emoticon_t* emoticon = nullptr;
+			if (formatted && text[i] == emoticon_sep_char && get_emoticon(&text[i + 1], emoticon_length, &emoticon))
+			{
+				const auto emoticon_width = emoticon->ratio * height;
+				if (offset_x > 0.f && offset_x + emoticon_width >= line_width)
+				{
+					buffer.push_back('\n');
+					last_space_buffer = -1;
+					last_space_text = -1;
+					offset_x = 0.f;
+				}
+
+				buffer.append(&text[i], &text[i + emoticon_length + 1]);
+				i += emoticon_length;
+
+				offset_x += height * emoticon->ratio;
+				continue;
+			}
+
+			if (text[i] == ' ' || text[i] == '\t')
+			{
+				last_space_buffer = buffer.size();
+				last_space_text = i;
+			}
+
+			if (text[i] != '\n' && offset_x + glyph->metrics.f9 * width >= line_width)
+			{
+				if (last_space_text != -1 && (i - last_space_text) < max_word_length)
+				{
+					buffer.resize(last_space_buffer);
+					buffer.push_back('\n');
+
+					i = static_cast<std::size_t>(last_space_text);
+					last_space_buffer = -1;
+					last_space_text = -1;
+					offset_x = 0.f;
+					continue;
+				}
+				else
+				{
+					offset_x = 0.f;
+					buffer.push_back('\n');
+					last_space_buffer = -1;
+					last_space_text = -1;
+				}
+			}
+
+			buffer.push_back(text[i]);
+
+			switch (text[i])
+			{
+			case '\n':
+				last_space_buffer = -1;
+				last_space_text = -1;
+				offset_x = 0.f;
+				break;
+			default:
+				offset_x += (glyph->metrics.f9 * width);
+				break;
+			}
+		}
+
+		return buffer;
 	}
 }
 
