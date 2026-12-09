@@ -4,7 +4,6 @@
 
 #include "game/game.hpp"
 
-#include "scepad.hpp"
 #include "scheduler.hpp"
 #include "vars.hpp"
 #include "binds.hpp"
