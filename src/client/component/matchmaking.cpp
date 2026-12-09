@@ -18,7 +18,7 @@
 #include <utils/hook.hpp>
 #include <utils/string.hpp>
 
-#define MATCH_VERSION 171
+#define MATCH_VERSION 170
 
 namespace matchmaking
 {
