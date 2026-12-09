@@ -612,12 +612,19 @@ namespace game
 		{
 			float values[4];
 		};
+
+		struct Matrix4
+		{
+			Vector4 m[4];
+		};
 	}
 
 	namespace fox
 	{
 		struct Rgba8;
 		struct Path;
+		union ApplicationSystem;
+		struct QuarkSystemTable;
 
 		struct SharedStringData
 		{
@@ -2743,7 +2750,15 @@ namespace game
 
 			struct ModelNode
 			{
+				struct vtable
+				{
 
+				};
+
+				vtable* __vftable;
+				char __pad0[24];
+				Vectormath::Aos::Vector3 translation;
+				char __pad1[48];
 			};
 
 			struct ModelNodeText;
@@ -2913,16 +2928,16 @@ namespace game
 					void* (__fastcall* DisableTranslationInheritance)(fox::ui::Model* this_);
 					void* (__fastcall* DisableColorRGBInheritance)(fox::ui::Model* this_);
 					void* (__fastcall* DisableColorAlphaInheritance)(fox::ui::Model* this_);
-					void* (__fastcall* SetTranslate)(fox::ui::Model* this_, Vectormath::Aos::Vector3*);
-					void* (__fastcall* SetScale)(fox::ui::Model* this_, Vectormath::Aos::Vector3*);
-					void* (__fastcall* SetQuaternion)(fox::ui::Model* this_, Vectormath::Aos::Quat*);
-					void* (__fastcall* SetColor)(fox::ui::Model* this_, fox::Color*);
-					void* (__fastcall* SetVisible)(fox::ui::Model* this_, bool);
+					void (__fastcall* SetTranslate)(fox::ui::Model* this_, Vectormath::Aos::Vector3*);
+					void (__fastcall* SetScale)(fox::ui::Model* this_, Vectormath::Aos::Vector3*);
+					void (__fastcall* SetQuaternion)(fox::ui::Model* this_, Vectormath::Aos::Quat*);
+					void (__fastcall* SetColor)(fox::ui::Model* this_, fox::Color*);
+					void (__fastcall* SetVisible)(fox::ui::Model* this_, bool);
 					void* (__fastcall* GetTranslate)(fox::ui::Model* this_);
 					void* (__fastcall* GetScale)(fox::ui::Model* this_);
 					void* (__fastcall* GetQuaternion)(fox::ui::Model* this_);
 					void* (__fastcall* GetColor)(fox::ui::Model* this_);
-					void* (__fastcall* GetVisible)(fox::ui::Model* this_);
+					bool (__fastcall* GetVisible)(fox::ui::Model* this_);
 					void* (__fastcall* IsInitialized)(fox::ui::Model* this_);
 					void* (__fastcall* UpdateComponent)(fox::ui::Model* this_, fox::ui::ComponentTraversalInfo*);
 					void* (__fastcall* GetWorldTransform)(fox::ui::Model* this_, fox::ui::ModelNode const*, fox::ui::ComponentTraversalInfo*);
@@ -2933,12 +2948,14 @@ namespace game
 				vtable* __vftable;
 				char __pad0[24];
 				int id;
-				char __pad1[156];
+				char __pad1[92];
+				fox::ui::ModelNode* node;
+				char __pad2[56];
 				__int64 sceneName;
 				fox::gr::Draw2D* draw2d;
 				void* unk;
 				fox::gr::Packet2DBuffer* packetBuffer;
-				char __pad2[24];
+				char __pad3[24];
 			};
 
 			struct WindowInterface;
@@ -3773,6 +3790,24 @@ namespace game
 
 	namespace tpp::ui
 	{
+		namespace utility
+		{
+			namespace impl
+			{
+				struct UiUtilityImpl
+				{
+					struct vtable
+					{
+						void* meths[255];
+					};
+
+					vtable* __vftable;
+				};
+			}
+
+			union UtilityTable;
+		}
+
 		namespace menu
 		{
 			namespace impl
@@ -4088,18 +4123,145 @@ namespace game
 					HudSystemImpl_tpp tpp;
 					HudSystemImpl_mgo mgo;
 				};
+
+				struct EquipHudSystemImpl;
+				struct EquipHudSystemImpl
+				{
+					struct vtable
+					{
+						void* (__fastcall* meth_01)(tpp::ui::hud::impl::EquipHudSystemImpl*);
+					};
+
+					vtable* __vftable;
+				};
+
+				struct TppUIWeaponNumImpl
+				{
+					struct vtable
+					{
+
+					};
+
+					vtable* __vftable;
+					char __pad0[64];
+					tpp::ui::utility::UtilityTable* utilityTable;
+					void* unk1;
+					char __pad5[16];
+					fox::ui::Model* model1;
+					char __pad1[328];
+					unsigned int a1;
+					char __pad6[52];
+					Vectormath::Aos::Vector3 position1;
+					Vectormath::Aos::Vector4 offset;
+					char __pad2[216];
+					fox::ui::Model* model2;
+					char __pad3[80];
+					Vectormath::Aos::Vector3 position2;
+					char __pad4[128];
+					Vectormath::Aos::Vector4 prevRotation; // mgo off: 992
+					char __pad7[0x100]; // mgo is larger
+				};
 			}
 		}
 
 		namespace impl
 		{
+			struct UiSystemImpl;
 			struct UiSystemImpl
 			{
-				char __pad0[24];
+				struct vtable
+				{
+					tpp::ui::utility::UtilityTable* (__fastcall* GetUtilityTable)(UiSystemImpl*);
+				};
+
+				vtable* __vftable;
+				char __pad0[8];
+				tpp::ui::utility::impl::UiUtilityImpl* uiUtility;
 				tpp::ui::hud::impl::HudSystemImpl* hudSystem;
 				char __pad1[48];
 				tpp::ui::menu::impl::MenuSystemImpl* menuSystem;
 			};
+		}
+
+		namespace utility
+		{
+			struct UtilityTable_tpp
+			{
+				unsigned __int8 flags;
+				char __pad0[7];
+				fox::QuarkSystemTable* systemTable;
+				fox::ApplicationSystem* applicationSystem;
+				void* uixSystem;
+				void* ptr3;
+				void* ptr4;
+				void* ptr5;
+				void* timeSystem;
+				tpp::ui::impl::UiSystemImpl* uiSystem;
+				tpp::ui::utility::impl::UiUtilityImpl* uiUtility;
+				void* statusManager;
+				void* mbdvcSystem;
+				void* ptr11;
+				void* ptr12;
+				void* ptr13;
+				void* ptr14;
+				void* ptr15;
+				void* ptr16;
+				void* ptr17;
+				void* ptr18;
+				void* ptr19;
+				void* motherBaseManagementSystem;
+				tpp::ui::hud::impl::HudSystemImpl* hudSystem;
+				void* unk;
+				tpp::ui::hud::impl::EquipHudSystemImpl* equipHudSystem;
+				void* ptr23;
+				tpp::ui::menu::impl::MenuSystemImpl* menuSystem;
+				void* applicationSystemSub_9;
+				void* networkSystem;
+				void* supportRequestSystem;
+			};
+
+			struct UtilityTable_mgo
+			{
+				unsigned __int8 flags;
+				char __pad0[7];
+				fox::QuarkSystemTable* systemTable;
+				fox::ApplicationSystem* applicationSystem;
+				void* uixSystem;
+				void* ptr3;
+				void* ptr4;
+				void* ptr5;
+				void* timeSystem;
+				tpp::ui::impl::UiSystemImpl* uiSystem;
+				tpp::ui::utility::impl::UiUtilityImpl* uiUtility;
+				void* statusManager;
+				void* mbdvcSystem;
+				void* ptr11;
+				void* ptr12;
+				void* ptr13;
+				void* ptr14;
+				void* ptr15;
+				void* ptr16;
+				void* ptr17;
+				void* ptr18;
+				void* ptr19;
+				void* motherBaseManagementSystem;
+				tpp::ui::hud::impl::HudSystemImpl* hudSystem;
+				tpp::ui::hud::impl::EquipHudSystemImpl* equipHudSystem;
+				void* ptr23;
+				tpp::ui::menu::impl::MenuSystemImpl* menuSystem;
+				void* applicationSystemSub_9;
+				void* networkSystem;
+				void* supportRequestSystem;
+			};
+
+			union UtilityTable
+			{
+				UtilityTable_tpp tpp;
+				UtilityTable_mgo mgo;
+			};
+
+			static_assert(offsetof(UtilityTable_tpp, equipHudSystem) == 0xC0);
+			static_assert(offsetof(UtilityTable_mgo, equipHudSystem) == 0xB8);
 		}
 	}
 

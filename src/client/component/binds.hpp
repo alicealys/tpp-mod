@@ -8,4 +8,5 @@ namespace binds
 	void write_binds();
 	bool is_player_action_blocked();
 	void release_all_keys();
+	unsigned int get_button_mask();
 }

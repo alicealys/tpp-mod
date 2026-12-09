@@ -3,6 +3,7 @@
 #include "ui_list.hpp"
 
 #include "../main.hpp"
+#include "../utils.hpp"
 
 namespace lui
 {
@@ -114,14 +115,27 @@ namespace lui
 
 	int ui_list::l_create(game::fox::Lua* lua)
 	{
-		auto spacing = 1.f;
-		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TNUMBER)
+		const auto element = ui_list_ptr::create();
+		element->spacing_ = 1.f;
+
+		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TTABLE)
 		{
-			spacing = static_cast<float>(game::lua::lua_tonumber(lua->state, 1));
+			element_state_t default_state{};
+
+			game::lua::lua_pushvalue(lua->state, 1);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			parse_animation_state(lua->state, default_state);
+			element->register_animation_state("default", default_state);
+			element->animate_to_state("default");
+
+			lua_getfield_float(lua->state, element->spacing_, "spacing");
 		}
 
-		const auto list = ui_list::create(spacing);
-		game::fox::LuaPushEntity(lua->state, list.get());
+		game::fox::LuaPushEntity(lua->state, element.get());
 		return 1;
 	}
 

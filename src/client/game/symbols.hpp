@@ -459,11 +459,22 @@ namespace game
 					WEAK symbol<CommonDataManager*()> GetInstance{0x140866910, 0x1405EA340, 0x0, 0x0};
 					WEAK symbol<void(CommonDataManager*, const char*, int, int, int)> AnnounceLogView{0x140863C60, 0x1405E7280, 0x0, 0x0};
 					WEAK symbol<bool(CommonDataManager*)> IsEndLoadingTips{0x1408670B0, 0x1405EABD0, 0x0, 0x0};
+					WEAK symbol<void*(CommonDataManager*)> GetLmenuCommonData{0x141115580, 0x1405EA370, 0x0, 0x0};
 				}
 
 				namespace AnnounceLogViewer_
 				{
 					WEAK symbol<char(AnnounceLogViewer*, char)> ModelInit{0x14093F280, 0x1406C9090, 0x0, 0x0};
+				}
+
+				namespace impl
+				{
+					namespace TppUIWeaponNumImpl_
+					{
+						WEAK symbol<void(TppUIWeaponNumImpl*)> ActInertia{0x141621750, 0x1412B8120, 0x0, 0x0};
+						WEAK symbol<bool(void*)> Init{0x141622900, 0x1412B92D0, 0x0, 0x0};
+						WEAK symbol<bool(TppUIWeaponNumImpl*)> IsHideCheck{0x141623130, 0x1412B9B40, 0x0, 0x0};
+					}
 				}
 			}
 
@@ -496,11 +507,15 @@ namespace game
 				WEAK symbol<bool(fox::ui::SoundControl*, unsigned int)> StartSound{0x14091B8E0, 0x14068D0A0, 0x0, 0x0};
 				WEAK symbol<bool(fox::ui::SoundControl*, unsigned int)> StopSound{0x14091BA10, 0x14068D1D0, 0x0, 0x0};
 
+				WEAK symbol<Vectormath::Aos::Matrix4*()> GetGameCameraMatrix{0x140912240, 0x140684080, 0x0, 0x0};
+
 				namespace UiUtilityImpl_
 				{
 					WEAK symbol<void()> CallFoxQuit{0x1409374C0, 0x1406A3F60, 0x0, 0x0};
 				}
 			}
+
+			WEAK symbol<tpp::ui::impl::UiSystemImpl*()> GetUiSystem{0x140898D70, 0x1405E0D10, 0x0, 0x0};
 		}
 
 		namespace net
@@ -551,6 +566,7 @@ namespace game
 		WEAK symbol<void* (lua::lua_State*, const char*, __int64, __int64, __int64)> lua_bind_start{0x141A158E0, 0x141472990, 0x0, 0x0};
 		WEAK symbol<void* (void*, const char*, void*, __int64, __int64, __int64)> lua_bind_closure{0x141A15690, 0x141472740, 0x0, 0x0};
 		WEAK symbol<void* (void*, __int64, __int64, __int64)> lua_bind_end{0x141A15760, 0x141472810, 0x0, 0x0};
+		WEAK symbol<void* (void*, const char*, __int64, __int64)> lua_bind_constant{0x141A156E0, 0x141472790, 0x0, 0x0};
 	}
 
 	namespace lua

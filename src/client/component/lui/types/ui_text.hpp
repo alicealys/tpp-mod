@@ -21,12 +21,6 @@ namespace lui
 
 		game::fox::EntityInfo* get_entity_info() override;
 
-		static int l_create(game::fox::Lua* lua);
-		static int l_set_text(game::fox::Lua* lua);
-		static int l_set_flags(game::fox::Lua* lua);
-		static int l_set_outline_color(game::fox::Lua* lua);
-		static int l_set_use_stencil(game::fox::Lua* lua);
-
 		static game::fox::EntityInfo* get_class_entity_info();
 		static void export_scripts(game::fox::Lua* lua);
 
@@ -41,6 +35,13 @@ namespace lui
 
 		static ui_text_ptr create();
 
+		static int l_create(game::fox::Lua* lua);
+		static int l_set_text(game::fox::Lua* lua);
+		static int l_set_flags(game::fox::Lua* lua);
+		static int l_set_outline_color(game::fox::Lua* lua);
+		static int l_set_use_stencil(game::fox::Lua* lua);
+		static int l_set_use_word_wrapping(game::fox::Lua* lua);
+
 	private:
 		void draw_internal(const draw_info_t& inherit) const override;
 		void draw_internal_system(const draw_info_t& inherit) const;
@@ -49,7 +50,6 @@ namespace lui
 		std::wstring text_;
 
 		color_t outline_color_{};
-
 		bool use_stencil_{};
 		std::uint8_t font_{};
 		std::uint32_t flags_{};

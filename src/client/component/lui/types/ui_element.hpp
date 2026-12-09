@@ -60,6 +60,7 @@ namespace lui
 		std::uint32_t vertical_alignment;
 		rect_t rect;
 		perspective_t perspective;
+		float origin[3];
 		float rotation;
 	};
 
@@ -86,6 +87,7 @@ namespace lui
 		rect_t rect;
 		perspective_t perspective;
 		float alpha;
+		float origin[3];
 		float rotation;
 		renderer* renderer;
 	};
@@ -142,12 +144,22 @@ namespace lui
 
 	struct input_state_t
 	{
+		bool blocking = true;
 		bool handle_mouse{};
 		bool handle_mouse_move{};
-		bool blocking = true;
 		bool was_mouse_in{};
 		bool did_mouse_down{};
 		bool handle_keys{};
+		bool needs_key_catcher{};
+	};
+
+	struct display_options_t
+	{
+		bool display = true;
+		bool use_camera_inertia = false;
+		float camera_inertia_scale[3]{};
+		std::uint32_t hide_flags = 0u;
+		std::uint32_t unhide_flags = 0u;
 	};
 
 	class ui_element;
@@ -288,6 +300,11 @@ namespace lui
 		static int l_is_mouse_in(game::fox::Lua* lua);
 		static int l_make_draggable(game::fox::Lua* lua);
 		static int l_set_display(game::fox::Lua* lua);
+		static int l_set_hide_flag(game::fox::Lua* lua);
+		static int l_unset_hide_flag(game::fox::Lua* lua);
+		static int l_set_unhide_flag(game::fox::Lua* lua);
+		static int l_unset_unhide_flag(game::fox::Lua* lua);
+		static int l_set_use_camera_inertia(game::fox::Lua* lua);
 
 		static int l_get_rect(game::fox::Lua* lua);
 		static int l_set_rect(game::fox::Lua* lua);
@@ -314,6 +331,7 @@ namespace lui
 
 		virtual void draw_internal(const draw_info_t& inherit) const;
 		void calculate_rect(const rect_t& parent_rect, rect_t& rect) const;
+		bool set_camera_inertia_translation(rect_t& rect);
 		void delete_removed_children();
 
 		virtual bool handle_mouse_move_internal(const mouse_move_params_t& params, bool has_target = false);
@@ -322,24 +340,23 @@ namespace lui
 
 		void dispatch_event_internal(const event_t& event);
 
+		bool is_displayed() const;
+
+		ui_element_type_t type_{};
+		std::string id_{};
+
 		std::list<ui_element_ptr> children_{};
 		ui_element* parent_{};
 
 		std::unordered_map<std::string, element_state_t> states_{};
 		std::unordered_map<std::string, event_handler_t> event_handlers_{};
-
 		std::vector<event_t> event_queue_{};
 
 		animation_state_t animation_state_{};
 		animation_sequence_t animation_sequence_{};
 		input_state_t input_state_{};
 		rect_t client_rect_{};
-		bool needs_key_catcher_{};
-		bool display_ = true;
-
-		std::string id_{};
-
-		ui_element_type_t type_{};
+		display_options_t display_options_{};
 
 	};
 }

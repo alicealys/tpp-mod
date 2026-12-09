@@ -15,6 +15,7 @@ namespace scheduler
 	namespace
 	{
 		utils::hook::detour core_framework_enter_frame_hook;
+		utils::hook::detour core_framework_quit_hook;
 		utils::hook::detour net_daemon_update_hook;
 		utils::hook::detour nt_daemon_update_first_hook;
 
@@ -101,6 +102,12 @@ namespace scheduler
 			execute(main);
 		}
 
+		void core_framework_quit_stub(void* a1)
+		{
+			component_loader::game_shutdown();
+			core_framework_quit_hook.invoke<void>(a1);
+		}
+
 		void net_daemon_update_stub(void* a1)
 		{
 			net_daemon_update_hook.invoke<void>(a1);
@@ -165,6 +172,7 @@ namespace scheduler
 		void start() override
 		{
 			core_framework_enter_frame_hook.create(SELECT_VALUE(0x14007F840, 0x140080AF0, 0x0, 0x0), core_framework_enter_frame_stub);
+			core_framework_quit_hook.create(SELECT_VALUE(0x14001FF30, 0x14001FED0, 0x0, 0x0), core_framework_quit_stub);
 			net_daemon_update_hook.create(SELECT_VALUE(0x1407DED50, 0x14057C3B0, 0x0, 0x0), net_daemon_update_stub);
 			nt_daemon_update_first_hook.create(SELECT_VALUE(0x141CEEF00, 0x140C5B090, 0x0, 0x0), nt_daemon_update_first_stub);
 		}

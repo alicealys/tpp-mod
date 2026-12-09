@@ -39,16 +39,13 @@ namespace lui
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetCallback", &ui_button::l_set_callback);
 	}
 
-	ui_button_ptr ui_button::create(const button_properties_t& properties)
+	void ui_button::set_properties(const button_properties_t& properties, element_state_t& state)
 	{
-		const auto button = ui_button_ptr::create();
-		button->track();
+		this->sound_ = properties.sound;
+		this->callback_ = properties.callback;
+		this->set_handle_mouse(true);
 
-		button->sound_ = properties.sound;
-		button->callback_ = properties.callback;
-		button->set_handle_mouse(true);
-
-		button->register_event_handler("mousedown", [properties](ui_element& element, const event_t& event)
+		this->register_event_handler("mousedown", [properties](ui_element& element, const event_t& event)
 		{
 			auto button = element.cast<ui_button>();
 			play_sound(button->sound_);
@@ -65,24 +62,17 @@ namespace lui
 
 		switch (properties.style)
 		{
-		case BUTTON_STYLE_DEFAULT:
+		case button_style_default:
 		default:
-			button->button_style_default(properties);
+			this->set_button_style_default(properties, state);
 			break;
 		}
 
-		return button;
 	}
 
-	void ui_button::button_style_default(const button_properties_t& properties)
+	void ui_button::set_button_style_default(const button_properties_t& properties, element_state_t& state)
 	{
 		{
-			element_state_t state{};
-			state.position.anchor = ANCHOR_TOPLEFT | ANCHOR_RIGHT;
-			state.position.rect.left = 0.f;
-			state.position.rect.top = 0.f;
-			state.height = 27.f;
-
 			element_state_t focused = state;
 			focused.position.rect.left -= 3.f;
 			focused.position.rect.top -= 2.f;
@@ -97,25 +87,25 @@ namespace lui
 
 		auto text_element = ui_text::create();
 		{
-			element_state_t state{};
-			state.position.anchor = ANCHOR_ALL;
-			state.position.vertical_alignment = ALIGN_MIDDLE;
-			state.color.r = 0.8f;
-			state.color.g = 0.8f;
-			state.color.b = 0.8f;
-			state.color.a = 0.8f;
-			state.position.rect.left = 10.f;
-			state.height = 20.f;
+			element_state_t text_state{};
+			text_state.position.anchor = ANCHOR_ALL;
+			text_state.position.vertical_alignment = ALIGN_MIDDLE;
+			text_state.color.r = 0.8f;
+			text_state.color.g = 0.8f;
+			text_state.color.b = 0.8f;
+			text_state.color.a = 0.8f;
+			text_state.position.rect.left = 10.f;
+			text_state.height = 20.f;
 
-			element_state_t focused = state;
+			element_state_t focused = text_state;
 			focused.color.r = 0.f;
 			focused.color.g = 0.f;
 			focused.color.b = 0.f;
 			focused.color.a = 1.f;
 
-			text_element->register_animation_state("default", state);
+			text_element->register_animation_state("default", text_state);
 			text_element->register_animation_state("focus", focused);
-			text_element->register_animation_state("unfocus", state);
+			text_element->register_animation_state("unfocus", text_state);
 
 			text_element->animate_to_state("default");
 			text_element->set_text(properties.text);
@@ -123,21 +113,21 @@ namespace lui
 
 		auto bg = ui_image::create();
 		{
-			element_state_t state{};
-			state.position.anchor = ANCHOR_ALL;
-			state.color.r = 0.f;
-			state.color.g = 0.f;
-			state.color.b = 0.f;
-			state.color.a = 0.7f;
+			element_state_t bg_state{};
+			bg_state.position.anchor = ANCHOR_ALL;
+			bg_state.color.r = 0.f;
+			bg_state.color.g = 0.f;
+			bg_state.color.b = 0.f;
+			bg_state.color.a = 0.7f;
 
-			element_state_t focused = state;
+			element_state_t focused = bg_state;
 			focused.color.r = 1.f;
 			focused.color.g = 1.f;
 			focused.color.b = 1.f;
 
-			bg->register_animation_state("default", state);
+			bg->register_animation_state("default", bg_state);
 			bg->register_animation_state("focus", focused);
-			bg->register_animation_state("unfocus", state);
+			bg->register_animation_state("unfocus", bg_state);
 
 			bg->animate_to_state("default");
 		}
@@ -151,7 +141,7 @@ namespace lui
 			element.animate_to_state("focus", 50);
 			text_element->animate_to_state("focus");
 			bg->animate_to_state("focus");
-			play_sound(SOUND_SCROLL);
+			play_sound(sound_id_scroll);
 		});
 
 		this->register_event_handler("mouseleave", [bg, text_element](ui_element& element, const event_t& event)
@@ -165,47 +155,29 @@ namespace lui
 
 	int ui_button::l_create(game::fox::Lua* lua)
 	{
-		const auto get_uint = [&](std::uint32_t& dest, const char* field)
-		{
-			game::lua::lua_getfield(lua->state, -1, field);
-			const auto _0 = gsl::finally([&]
-			{
-				game_lua_pop(lua->state, 1);
-			});
-
-			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
-			{
-				dest = static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, -1));
-			}
-		};
-
-		const auto get_string = [&](std::string& dest, const char* field)
-		{
-			game::lua::lua_getfield(lua->state, -1, field);
-			const auto _0 = gsl::finally([&]
-			{
-				game_lua_pop(lua->state, 1);
-			});
-
-			if (game::lua::lua_type(lua->state, -1) == LUA_TSTRING)
-			{
-				dest = game::lua::lua_tolstring(lua->state, -1, nullptr);
-			}
-		};
-
 		button_properties_t properties{};
+
+		const auto element = ui_button_ptr::create();
+		element->set_needs_key_catcher(true);
+		element->set_handle_mouse(true);
 
 		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TTABLE)
 		{
+			element_state_t default_state{};
+			default_state.position.anchor = ANCHOR_TOPLEFT | ANCHOR_RIGHT;
+			default_state.height = 27.f;
+
 			game::lua::lua_pushvalue(lua->state, 1);
 			const auto _0 = gsl::finally([&]
 			{
 				game_lua_pop(lua->state, 1);
 			});
 
-			get_uint(properties.style, "style");
-			get_uint(properties.sound, "sound");
-			get_string(properties.text, "text");
+			parse_animation_state(lua->state, default_state);
+
+			lua_getfield_uint(lua->state, properties.style, "style");
+			lua_getfield_uint(lua->state, properties.style, "sound");
+			lua_getfield_string(lua->state, properties.text, "text");
 
 			{
 				game::lua::lua_getfield(lua->state, -1, "callback");
@@ -229,10 +201,11 @@ namespace lui
 					};
 				}
 			}
+
+			element->set_properties(properties, default_state);
 		}
 
-		const auto button = ui_button::create(properties);
-		game::fox::LuaPushEntity(lua->state, button.get());
+		game::fox::LuaPushEntity(lua->state, element.get());
 
 		return 1;
 	}

@@ -63,6 +63,7 @@ REGISTER_PHASE(post_load);
 REGISTER_PHASE(start);
 REGISTER_PHASE(post_start);
 REGISTER_PHASE(game_initialized);
+REGISTER_PHASE(game_shutdown);
 REGISTER_PHASE(end);
 
 std::vector<std::unique_ptr<component_interface>>& component_loader::get_components()

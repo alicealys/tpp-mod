@@ -25,6 +25,7 @@ namespace renderer
 		{
 			if (params != nullptr)
 			{
+				set_position(instance, params->origin[0], params->origin[1], params->origin[2]);
 				set_rotation(instance, params->rotation);
 			}
 
@@ -220,13 +221,6 @@ namespace renderer
 				const auto height = base_height * 1.f;
 				const auto width = 1.f * height;
 
-				if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph_info->metrics.f9 * width >= line_width)
-				{
-					result_width = 0.f;
-					offset_x = 0.f;
-					offset_y += height;
-				}
-
 				if ((flags & text_flag_unformatted) == 0 && text[i] == '^' && get_color_code(text[i + 1], color))
 				{
 					++i;
@@ -243,14 +237,29 @@ namespace renderer
 				{
 					i += emoticon_length;
 
+					const auto emoticon_width = emoticon->ratio * height;
+					if ((flags & text_flag_word_wrapping) != 0 && offset_x + emoticon_width >= line_width)
+					{
+						result_width = 0.f;
+						offset_x = 0.f;
+						offset_y += height;
+					}
+
 					if ((flags & text_flag_outline) == 0)
 					{
 						const auto force_color = (emoticon->flags & emoticon_flag_force_color) != 0;
 						draw_emoticon(instance, emoticon, start_x + offset_x, start_y + offset_y, height, color[3], force_color, color);
 					}
 
-					offset_x += emoticon->ratio * height;
+					offset_x += emoticon_width;
 					continue;
+				}
+
+				if ((flags & text_flag_word_wrapping) != 0 && offset_x + glyph_info->metrics.f9 * width >= line_width)
+				{
+					result_width = 0.f;
+					offset_x = 0.f;
+					offset_y += height;
 				}
 
 				const auto x1 = glyph_info->metrics.f7 * width + offset_x + start_x;
@@ -337,7 +346,7 @@ namespace renderer
 			float display_width, float display_height, float scroll_x, float scroll_y, int caret_index, 
 			const unsigned int flags, params_t* params)
 		{
-			set_position(instance, 0.f, 0.f);
+			set_position(instance, 0.f, 0.f, 1.f);
 			set_other_params(instance, params);
 
 			auto start_x = x;
@@ -385,7 +394,7 @@ namespace renderer
 		float draw_wtext_internal(game::fox::gr::dg::plugins::Draw2DRenderer* instance, const wchar_t* text, float height, float x, float y, float* color,
 			float display_width, float display_height, float scroll_x, float scroll_y, int caret_index, unsigned int flags, params_t* params)
 		{
-			set_position(instance, 0.f, 0.f);
+			set_position(instance, 0.f, 0.f, 1.f);
 			set_other_params(instance, params);
 
 			auto start_x = x;
@@ -431,7 +440,7 @@ namespace renderer
 		void draw_box_internal(game::fox::gr::dg::plugins::Draw2DRenderer* instance, unsigned int material,
 			float x, float y, float width, float height, float* color, params_t* params)
 		{
-			set_position(instance, 0.f, 0.f);
+			set_position(instance, 0.f, 0.f, 1.f);
 			set_material(instance, nullptr);
 			set_cull_mode_alpha(instance, 2, 1);
 			set_color(instance, color);

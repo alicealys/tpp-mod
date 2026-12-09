@@ -21,47 +21,47 @@ namespace lui
 			std::uint32_t blend;
 		};
 
-		std::uint32_t texture_type_names[TEXTURE_COUNT]{};
-		material_param_names_t material_param_names[TEXTURE_COUNT]{};
+		std::uint32_t texture_type_names[texture_type_count]{};
+		material_param_names_t material_param_names[texture_type_count]{};
 
 		void initialize_names()
 		{
-			texture_type_names[TEXTURE_BASE] = game::Base_Texture;
-			texture_type_names[TEXTURE_SCREEN] = game::Screen_Texture;
-			texture_type_names[TEXTURE_MASK] = game::Mask_Texture;
-			texture_type_names[TEXTURE_LAYER] = game::Layer_Texture;
+			texture_type_names[texture_type_base] = game::Base_Texture;
+			texture_type_names[texture_type_screen] = game::Screen_Texture;
+			texture_type_names[texture_type_mask] = game::Mask_Texture;
+			texture_type_names[texture_type_layer] = game::Layer_Texture;
 
-			material_param_names[TEXTURE_BASE].ucenter = game::UCenter_BaseTex;
-			material_param_names[TEXTURE_BASE].vcenter = game::VCenter_BaseTex;
-			material_param_names[TEXTURE_BASE].ushift = game::UShift_BaseTex;
-			material_param_names[TEXTURE_BASE].vshift = game::VShift_BaseTex;
-			material_param_names[TEXTURE_BASE].urepeat = game::URepeat_BaseTex;
-			material_param_names[TEXTURE_BASE].vrepeat = game::VRepeat_BaseTex;
-			material_param_names[TEXTURE_BASE].blend = game::Blend_BaseTex;
+			material_param_names[texture_type_base].ucenter = game::UCenter_BaseTex;
+			material_param_names[texture_type_base].vcenter = game::VCenter_BaseTex;
+			material_param_names[texture_type_base].ushift = game::UShift_BaseTex;
+			material_param_names[texture_type_base].vshift = game::VShift_BaseTex;
+			material_param_names[texture_type_base].urepeat = game::URepeat_BaseTex;
+			material_param_names[texture_type_base].vrepeat = game::VRepeat_BaseTex;
+			material_param_names[texture_type_base].blend = game::Blend_BaseTex;
 
-			material_param_names[TEXTURE_SCREEN].ucenter = game::UCenter_ScreenTex;
-			material_param_names[TEXTURE_SCREEN].vcenter = game::VCenter_ScreenTex;
-			material_param_names[TEXTURE_SCREEN].ushift = game::UShift_ScreenTex;
-			material_param_names[TEXTURE_SCREEN].vshift = game::VShift_ScreenTex;
-			material_param_names[TEXTURE_SCREEN].urepeat = game::URepeat_ScreenTex;
-			material_param_names[TEXTURE_SCREEN].vrepeat = game::VRepeat_ScreenTex;
-			material_param_names[TEXTURE_SCREEN].blend = game::Blend_ScreenTex;
+			material_param_names[texture_type_screen].ucenter = game::UCenter_ScreenTex;
+			material_param_names[texture_type_screen].vcenter = game::VCenter_ScreenTex;
+			material_param_names[texture_type_screen].ushift = game::UShift_ScreenTex;
+			material_param_names[texture_type_screen].vshift = game::VShift_ScreenTex;
+			material_param_names[texture_type_screen].urepeat = game::URepeat_ScreenTex;
+			material_param_names[texture_type_screen].vrepeat = game::VRepeat_ScreenTex;
+			material_param_names[texture_type_screen].blend = game::Blend_ScreenTex;
 
-			material_param_names[TEXTURE_MASK].ucenter = game::UCenter_MaskTex;
-			material_param_names[TEXTURE_MASK].vcenter = game::VCenter_MaskTex;
-			material_param_names[TEXTURE_MASK].ushift = game::UShift_MaskTex;
-			material_param_names[TEXTURE_MASK].vshift = game::VShift_MaskTex;
-			material_param_names[TEXTURE_MASK].urepeat = game::URepeat_MaskTex;
-			material_param_names[TEXTURE_MASK].vrepeat = game::VRepeat_MaskTex;
-			material_param_names[TEXTURE_MASK].blend = game::Blend_MaskTex;
+			material_param_names[texture_type_mask].ucenter = game::UCenter_MaskTex;
+			material_param_names[texture_type_mask].vcenter = game::VCenter_MaskTex;
+			material_param_names[texture_type_mask].ushift = game::UShift_MaskTex;
+			material_param_names[texture_type_mask].vshift = game::VShift_MaskTex;
+			material_param_names[texture_type_mask].urepeat = game::URepeat_MaskTex;
+			material_param_names[texture_type_mask].vrepeat = game::VRepeat_MaskTex;
+			material_param_names[texture_type_mask].blend = game::Blend_MaskTex;
 
-			material_param_names[TEXTURE_LAYER].ucenter = game::UCenter_LayerTex;
-			material_param_names[TEXTURE_LAYER].vcenter = game::VCenter_LayerTex;
-			material_param_names[TEXTURE_LAYER].ushift = game::UShift_LayerTex;
-			material_param_names[TEXTURE_LAYER].vshift = game::VShift_LayerTex;
-			material_param_names[TEXTURE_LAYER].urepeat = game::URepeat_LayerTex;
-			material_param_names[TEXTURE_LAYER].vrepeat = game::VRepeat_LayerTex;
-			material_param_names[TEXTURE_LAYER].blend = game::Blend_LayerTex;
+			material_param_names[texture_type_layer].ucenter = game::UCenter_LayerTex;
+			material_param_names[texture_type_layer].vcenter = game::VCenter_LayerTex;
+			material_param_names[texture_type_layer].ushift = game::UShift_LayerTex;
+			material_param_names[texture_type_layer].vshift = game::VShift_LayerTex;
+			material_param_names[texture_type_layer].urepeat = game::URepeat_LayerTex;
+			material_param_names[texture_type_layer].vrepeat = game::VRepeat_LayerTex;
+			material_param_names[texture_type_layer].blend = game::Blend_LayerTex;
 		}
 
 		class initializer
@@ -90,10 +90,10 @@ namespace lui
 			this->material_ = nullptr;
 		}
 
-		this->free_texture_resource(TEXTURE_BASE);
-		this->free_texture_resource(TEXTURE_SCREEN);
-		this->free_texture_resource(TEXTURE_MASK);
-		this->free_texture_resource(TEXTURE_LAYER);
+		this->free_texture_resource(texture_type_base);
+		this->free_texture_resource(texture_type_screen);
+		this->free_texture_resource(texture_type_mask);
+		this->free_texture_resource(texture_type_layer);
 	}
 
 	game::fox::EntityInfo* ui_image::get_entity_info()
@@ -111,6 +111,22 @@ namespace lui
 		}
 
 		auto element = ui_image::create();
+
+		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TTABLE)
+		{
+			element_state_t default_state{};
+
+			game::lua::lua_pushvalue(lua->state, 1);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			parse_animation_state(lua->state, default_state);
+			element->register_animation_state("default", default_state);
+			element->animate_to_state("default");
+		}
+
 		game::fox::LuaPushEntity(lua->state, element.get());
 		return 1;
 	}
@@ -132,7 +148,7 @@ namespace lui
 			return 0;
 		}
 
-		std::uint32_t type = TEXTURE_BASE;
+		std::uint32_t type = texture_type_base;
 		if (game::lua::lua_gettop(lua->state) >= 3)
 		{
 			type = static_cast<std::uint32_t>(game::lua::lua_tonumber(lua->state, 2));
@@ -167,10 +183,10 @@ namespace lui
 		game::fox::LuaEntityBase_::LuaEntityBase_(&lua_entity, lua, entity_info);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "Create", &ui_image::l_create);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetTexture", &ui_image::l_set_texture);
-		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetBaseTexture", &ui_image::l_set_texture_type<TEXTURE_BASE>);
-		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetMaskTexture", &ui_image::l_set_texture_type<TEXTURE_MASK>);
-		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetLayerTexture", &ui_image::l_set_texture_type<TEXTURE_LAYER>);
-		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetScreenTexture", &ui_image::l_set_texture_type<TEXTURE_SCREEN>);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetBaseTexture", &ui_image::l_set_texture_type<texture_type_base>);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetMaskTexture", &ui_image::l_set_texture_type<texture_type_mask>);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetLayerTexture", &ui_image::l_set_texture_type<texture_type_layer>);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetScreenTexture", &ui_image::l_set_texture_type<texture_type_screen>);
 	}
 
 	void ui_image::draw_internal(const draw_info_t& draw_info) const
@@ -193,6 +209,9 @@ namespace lui
 
 		::renderer::params_t renderer_params{};
 		renderer_params.rotation = draw_info.rotation;
+		renderer_params.origin[0] = draw_info.origin[0];
+		renderer_params.origin[1] = draw_info.origin[1];
+		renderer_params.origin[2] = draw_info.origin[2] + 1.f;
 		std::memcpy(&renderer_params.perspective, &draw_info.perspective, sizeof(renderer_params.perspective));
 
 		draw_info.renderer->add_draw_material(this->material_->resource.data, draw_info.rect.left, draw_info.rect.top, 
@@ -283,7 +302,7 @@ namespace lui
 		technique.id = this->shader_;
 		game::fox::gr::Material_::BindShaderTechnique(this->material_, &technique);
 
-		for (auto i = 0; i < TEXTURE_COUNT; i++)
+		for (auto i = 0; i < texture_type_count; i++)
 		{
 			if (this->textures_[i].texture.data == 0)
 			{
@@ -334,7 +353,7 @@ namespace lui
 		{
 			const auto x = static_cast<float>(rand() % 100) / 100.f;
 			const auto y = static_cast<float>(rand() % 100) / 100.f;
-			this->set_uv_shift(x, y, TEXTURE_BASE);
+			this->set_uv_shift(x, y, texture_type_base);
 			this->bind_param(game::UShift_BaseTex, x, 0.f, 0.f, 0.f);
 			this->bind_param(game::VShift_BaseTex, y, 0.f, 0.f, 0.f);
 			this->last_update_ = now;
@@ -347,7 +366,7 @@ namespace lui
 		material_id.id = 0x189F16095D8A;
 		game::fox::gr::Material_::Create(&this->material_, &material_id);
 
-		for (auto i = 0; i < TEXTURE_COUNT; i++)
+		for (auto i = 0; i < texture_type_count; i++)
 		{
 			this->textures_[i].texture.data = 0;
 
@@ -364,7 +383,7 @@ namespace lui
 		}
 
 		this->set_shader("fox_2d_Basic_LyMUL");
-		this->set_texture("/Assets/tpp/common_source/ui/common_texture/cm_wht_64.ftex", TEXTURE_BASE);
+		this->set_texture("/Assets/tpp/common_source/ui/common_texture/cm_wht_64.ftex", texture_type_base);
 	}
 
 	ui_image_ptr ui_image::create()

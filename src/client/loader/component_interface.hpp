@@ -35,6 +35,10 @@ public:
 	{
 	}
 
+	virtual void game_shutdown()
+	{
+	}
+
 	virtual bool is_supported()
 	{
 		return true;

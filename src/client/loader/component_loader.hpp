@@ -34,6 +34,7 @@ public:
 	static void post_start();
 
 	static void game_initialized();
+	static void game_shutdown();
 
 	static void end();
 

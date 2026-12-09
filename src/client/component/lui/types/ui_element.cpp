@@ -4,6 +4,7 @@
 
 #include "../main.hpp"
 #include "../input.hpp"
+#include "../utils.hpp"
 
 namespace lui
 {
@@ -31,6 +32,9 @@ namespace lui
 		this->position.perspective.params[2] = 0.f;
 		this->position.perspective.params[3] = 0.f;
 		this->position.perspective.params[4] = 0.f;
+		this->position.origin[0] = 0.f;
+		this->position.origin[1] = 0.f;
+		this->position.origin[2] = 0.f;
 		this->width = 0.f;
 		this->height = 0.f;
 		this->color.r = 1.f;
@@ -109,6 +113,11 @@ namespace lui
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetRect", &ui_element::l_set_rect);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "RegisterEventHandler", &ui_element::l_register_event_handler);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "DispatchEvent", &ui_element::l_dispatch_event);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetHideFlag", &ui_element::l_set_hide_flag);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "UnsetHideFlag", &ui_element::l_unset_hide_flag);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetUnhideFlag", &ui_element::l_set_unhide_flag);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "UnsetUnhideFlag", &ui_element::l_unset_unhide_flag);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetUseCameraInertia", &ui_element::l_set_use_camera_inertia);
 	}
 
 	void ui_element::track()
@@ -126,7 +135,7 @@ namespace lui
 		this->delete_removed_children();
 		this->run_queued_events();
 
-		if (!this->display_)
+		if (!this->is_displayed())
 		{
 			return;
 		}
@@ -137,6 +146,9 @@ namespace lui
 		draw_info.renderer = parent_draw_info.renderer;
 		draw_info.alpha = this->animation_state_.current_state.color.a * parent_draw_info.alpha;
 		draw_info.rotation = this->animation_state_.current_state.position.rotation + parent_draw_info.rotation;
+		draw_info.origin[0] = this->animation_state_.current_state.position.origin[0] + parent_draw_info.origin[0];
+		draw_info.origin[1] = this->animation_state_.current_state.position.origin[1] + parent_draw_info.origin[1];
+		draw_info.origin[2] = this->animation_state_.current_state.position.origin[2] + parent_draw_info.origin[2];
 
 		draw_info.perspective.params[0] = this->animation_state_.current_state.position.perspective.params[0] * parent_draw_info.perspective.params[0];
 		draw_info.perspective.params[1] = this->animation_state_.current_state.position.perspective.params[1] + parent_draw_info.perspective.params[1];
@@ -150,7 +162,18 @@ namespace lui
 		}
 
 		this->calculate_rect(parent_draw_info.rect, draw_info.rect);
+
+		if (this->display_options_.use_camera_inertia && !this->set_camera_inertia_translation(draw_info.rect))
+		{
+			return;
+		}
+
 		this->client_rect_ = draw_info.rect;
+		this->client_rect_.left += draw_info.origin[0];
+		this->client_rect_.right += draw_info.origin[0];
+		this->client_rect_.top += draw_info.origin[1];
+		this->client_rect_.bottom += draw_info.origin[1];
+
 		this->draw_internal(draw_info);
 
 		for (auto& child : this->children_)
@@ -276,7 +299,7 @@ namespace lui
 
 	void ui_element::update()
 	{
-		if (this->needs_key_catcher_)
+		if (this->input_state_.needs_key_catcher)
 		{
 			input::set_key_catcher();
 		}
@@ -333,6 +356,9 @@ namespace lui
 		GET_SAMPLE(position.perspective.params[2]);
 		GET_SAMPLE(position.perspective.params[3]);
 		GET_SAMPLE(position.perspective.params[4]);
+		GET_SAMPLE(position.origin[0]);
+		GET_SAMPLE(position.origin[1]);
+		GET_SAMPLE(position.origin[2]);
 		GET_SAMPLE(width);
 		GET_SAMPLE(height);
 
@@ -395,44 +421,58 @@ namespace lui
 		const auto& current_state = this->animation_state_.current_state;
 		const auto& current_pos = current_state.position;
 
-		rect.left = current_pos.rect.left;
-		rect.top = current_pos.rect.top;
+		const bool anchor_left = (current_pos.anchor & ANCHOR_LEFT) != 0;
+		const bool anchor_right = (current_pos.anchor & ANCHOR_RIGHT) != 0;
+		const bool anchor_top = (current_pos.anchor & ANCHOR_TOP) != 0;
+		const bool anchor_bottom = (current_pos.anchor & ANCHOR_BOTTOM) != 0;
 
-		if ((current_pos.anchor & ANCHOR_TOP) != 0)
+		if (anchor_left && anchor_right)
 		{
-			rect.top += parent_rect.top;
+			rect.left = parent_rect.left + current_pos.rect.left;
+			rect.right = parent_rect.right - current_pos.rect.right;
 		}
-		else if ((current_pos.anchor & ANCHOR_BOTTOM) != 0)
-		{
-			rect.top = parent_rect.bottom - current_state.height;
-		}
-
-		if ((current_pos.anchor & ANCHOR_LEFT) != 0)
-		{
-			rect.left += parent_rect.left;
-		}
-		else if ((current_pos.anchor & ANCHOR_RIGHT) != 0)
-		{
-			rect.left = parent_rect.right - current_state.width - current_pos.rect.right;
-		}
-
-		if ((current_pos.anchor & ANCHOR_RIGHT) != 0)
+		else if (anchor_right)
 		{
 			rect.right = parent_rect.right - current_pos.rect.right;
+			rect.left = rect.right - current_state.width;
 		}
 		else
 		{
+			rect.left = parent_rect.left + current_pos.rect.left;
 			rect.right = rect.left + current_state.width;
 		}
 
-		if ((current_pos.anchor & ANCHOR_BOTTOM) != 0)
+		if (anchor_top && anchor_bottom)
+		{
+			rect.top = parent_rect.top + current_pos.rect.top;
+			rect.bottom = parent_rect.bottom - current_pos.rect.bottom;
+		}
+		else if (anchor_bottom)
 		{
 			rect.bottom = parent_rect.bottom - current_pos.rect.bottom;
+			rect.top = rect.bottom - current_state.height;
 		}
 		else
 		{
+			rect.top = parent_rect.top + current_pos.rect.top;
 			rect.bottom = rect.top + current_state.height;
 		}
+	}
+
+	bool ui_element::set_camera_inertia_translation(rect_t& rect)
+	{
+		const auto inertia = get_camera_inertia();
+		if (inertia == nullptr)
+		{
+			return false;
+		}
+
+		rect.left += inertia->values[0] * this->display_options_.camera_inertia_scale[0];
+		rect.top -= inertia->values[1] * this->display_options_.camera_inertia_scale[1];
+		rect.right += inertia->values[0] * this->display_options_.camera_inertia_scale[0];
+		rect.bottom -= inertia->values[1] * this->display_options_.camera_inertia_scale[1];
+
+		return true;
 	}
 
 	void ui_element::get_rect(rect_t& rect)
@@ -465,7 +505,7 @@ namespace lui
 
 	bool ui_element::handle_mouse_move(const mouse_move_params_t& params, bool has_target)
 	{
-		if (!this->display_)
+		if (!this->is_displayed())
 		{
 			return false;
 		}
@@ -534,7 +574,7 @@ namespace lui
 
 	void ui_element::handle_mouse_button(const mouse_button_params_t& params)
 	{
-		if (!this->display_)
+		if (!this->display_options_.display)
 		{
 			return;
 		}
@@ -580,7 +620,7 @@ namespace lui
 
 	void ui_element::handle_key_event(const key_event_t& params)
 	{
-		if (!this->display_)
+		if (!this->is_displayed())
 		{
 			return;
 		}
@@ -630,7 +670,7 @@ namespace lui
 
 	void ui_element::set_needs_key_catcher(const bool enabled)
 	{
-		this->needs_key_catcher_ = enabled;
+		this->input_state_.needs_key_catcher = enabled;
 	}
 
 	void ui_element::set_handle_mouse(const bool enabled)
@@ -746,6 +786,12 @@ namespace lui
 		}
 	}
 
+	bool ui_element::is_displayed() const
+	{
+		return this->display_options_.display && !check_hide_flags(this->display_options_.hide_flags) && 
+			check_unhide_flags(this->display_options_.unhide_flags);
+	}
+
 	void ui_element::run_queued_events()
 	{
 		for (auto& event : this->event_queue_)
@@ -833,6 +879,22 @@ namespace lui
 	int ui_element::l_create(game::fox::Lua* lua)
 	{
 		auto element = ui_element_ptr::create();
+
+		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TTABLE)
+		{
+			element_state_t default_state{};
+
+			game::lua::lua_pushvalue(lua->state, 1);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			parse_animation_state(lua->state, default_state);
+			element->register_animation_state("default", default_state);
+			element->animate_to_state("default");
+		}
+
 		game::fox::LuaPushEntity(lua->state, element.get());
 		return 1;
 	}
@@ -958,109 +1020,13 @@ namespace lui
 			element->get_animation_state("default", new_state, has_this_state);
 		}
 
-		const auto get_float = [&](float& dest, const char* field)
-		{
-			game::lua::lua_getfield(lua->state, -1, field);
-			const auto _0 = gsl::finally([&]
-			{
-				game_lua_pop(lua->state, 1);
-			});
-
-			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
-			{
-				dest = static_cast<float>(game::lua::lua_tonumber(lua->state, -1));
-			}
-		};
-
-		const auto get_uint = [&](std::uint32_t& dest, const char* field)
-		{
-			game::lua::lua_getfield(lua->state, -1, field);
-			const auto _0 = gsl::finally([&]
-			{
-				game_lua_pop(lua->state, 1);
-			});
-
-			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
-			{
-				dest = static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, -1));
-			}
-		};
-
-		const auto set_flag = [&](const char* field, const std::uint32_t flag)
-		{
-			game::lua::lua_getfield(lua->state, -1, field);
-			const auto _0 = gsl::finally([&]
-			{
-				game_lua_pop(lua->state, 1);
-			});
-
-			if (game::lua::lua_type(lua->state, -1) == LUA_TBOOLEAN)
-			{
-				const auto value = game::lua::lua_toboolean(lua->state, -1);
-				if (value)
-				{
-					new_state.position.anchor |= flag;
-				}
-				else
-				{
-					new_state.position.anchor &= ~flag;
-				}
-			}
-		};
-
 		game::lua::lua_pushvalue(lua->state, 3);
 		const auto _0 = gsl::finally([&]
 		{
 			game_lua_pop(lua->state, 1);
 		});
 
-		set_flag("leftAnchor", ANCHOR_LEFT);
-		set_flag("topAnchor", ANCHOR_TOP);
-		set_flag("rightAnchor", ANCHOR_RIGHT);
-		set_flag("bottomAnchor", ANCHOR_BOTTOM);
-
-		get_float(new_state.position.rect.top, "top");
-		get_float(new_state.position.rect.left, "left");
-		get_float(new_state.position.rect.bottom, "bottom");
-		get_float(new_state.position.rect.right, "right");
-		get_float(new_state.width, "width");
-		get_float(new_state.height, "height");
-		get_float(new_state.position.rotation, "rotation");
-		get_uint(new_state.position.alignment, "alignment");
-		get_uint(new_state.position.vertical_alignment, "verticalAlignment");
-
-		{
-			game::lua::lua_getfield(lua->state, -1, "color");
-			const auto _1 = gsl::finally([&]
-			{
-				game_lua_pop(lua->state, 1);
-			});
-
-			if (game::lua::lua_type(lua->state, -1) == LUA_TTABLE)
-			{
-				get_float(new_state.color.r, "r");
-				get_float(new_state.color.g, "g");
-				get_float(new_state.color.b, "b");
-				get_float(new_state.color.a, "a");
-			}
-		}
-
-		{
-			game::lua::lua_getfield(lua->state, -1, "perspective");
-			const auto _1 = gsl::finally([&]
-			{
-				game_lua_pop(lua->state, 1);
-			});
-
-			if (game::lua::lua_type(lua->state, -1) == LUA_TTABLE)
-			{
-				get_float(new_state.position.perspective.params[0], "param0");
-				get_float(new_state.position.perspective.params[1], "param1");
-				get_float(new_state.position.perspective.params[2], "param2");
-				get_float(new_state.position.perspective.params[3], "param3");
-				get_float(new_state.position.perspective.params[4], "param4");
-			}
-		}
+		parse_animation_state(lua->state, new_state);
 
 		element->register_animation_state(name, new_state);
 		return 0;
@@ -1160,7 +1126,95 @@ namespace lui
 		}
 
 		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
-		element->display_ = game::lua::lua_toboolean(lua->state, 2);
+		element->display_options_.display = game::lua::lua_toboolean(lua->state, 2);
+		return 0;
+	}
+
+	int ui_element::l_set_hide_flag(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->display_options_.hide_flags |= static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, 2));
+		return 0;
+	}
+
+	int ui_element::l_unset_hide_flag(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->display_options_.hide_flags &= ~static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, 2));
+		return 0;
+	}
+
+	int ui_element::l_set_unhide_flag(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->display_options_.unhide_flags |= static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, 2));
+		return 0;
+	}
+
+	int ui_element::l_unset_unhide_flag(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->display_options_.unhide_flags &= ~static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, 2));
+		return 0;
+	}
+
+	int ui_element::l_set_use_camera_inertia(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->display_options_.use_camera_inertia = game::lua::lua_toboolean(lua->state, 2);
+
+		element->display_options_.camera_inertia_scale[0] = 1.f;
+		element->display_options_.camera_inertia_scale[1] = 1.f;
+		element->display_options_.camera_inertia_scale[2] = 1.f;
+
+		if (game::lua::lua_gettop(lua->state) >= 3 && game::lua::lua_type(lua->state, 3) == LUA_TNUMBER)
+		{
+			element->display_options_.camera_inertia_scale[0] = static_cast<float>(game::lua::lua_tonumber(lua->state, 3));
+		}
+
+		if (game::lua::lua_gettop(lua->state) >= 4 && game::lua::lua_type(lua->state, 4) == LUA_TNUMBER)
+		{
+			element->display_options_.camera_inertia_scale[1] = static_cast<float>(game::lua::lua_tonumber(lua->state, 4));
+		}
+		else
+		{
+			element->display_options_.camera_inertia_scale[1] = element->display_options_.camera_inertia_scale[0];
+		}
+
+		if (game::lua::lua_gettop(lua->state) >= 5 && game::lua::lua_type(lua->state, 5) == LUA_TNUMBER)
+		{
+			element->display_options_.camera_inertia_scale[2] = static_cast<float>(game::lua::lua_tonumber(lua->state, 5));
+		}
+		else
+		{
+			element->display_options_.camera_inertia_scale[2] = element->display_options_.camera_inertia_scale[1];
+		}
+
 		return 0;
 	}
 

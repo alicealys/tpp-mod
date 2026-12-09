@@ -9,11 +9,11 @@ namespace lui
 
 	enum texture_type_t : std::uint32_t
 	{
-		TEXTURE_BASE,
-		TEXTURE_SCREEN,
-		TEXTURE_MASK,
-		TEXTURE_LAYER,
-		TEXTURE_COUNT,
+		texture_type_base,
+		texture_type_screen,
+		texture_type_mask,
+		texture_type_layer,
+		texture_type_count,
 	};
 
 	struct texture_t
@@ -74,14 +74,14 @@ namespace lui
 		void set_shader(const std::uint64_t hash);
 		void set_shader(const std::string& path);
 
-		void set_texture(const std::uint64_t hash, const std::uint32_t type = TEXTURE_BASE);
-		void set_texture(const std::string& path, const std::uint32_t type = TEXTURE_BASE);
+		void set_texture(const std::uint64_t hash, const std::uint32_t type = texture_type_base);
+		void set_texture(const std::string& path, const std::uint32_t type = texture_type_base);
 
-		void set_uv_center(float u, float v, const std::uint32_t type = TEXTURE_BASE);
-		void set_uv_shift(float u, float v, const std::uint32_t type = TEXTURE_BASE);
-		void set_uv_repeat(float u, float v, const std::uint32_t type = TEXTURE_BASE);
+		void set_uv_center(float u, float v, const std::uint32_t type = texture_type_base);
+		void set_uv_shift(float u, float v, const std::uint32_t type = texture_type_base);
+		void set_uv_repeat(float u, float v, const std::uint32_t type = texture_type_base);
 
-		void set_blend(float blend, const std::uint32_t type = TEXTURE_BASE);
+		void set_blend(float blend, const std::uint32_t type = texture_type_base);
 
 		void set_random_uv_shift(bool enabled);
 
@@ -96,7 +96,7 @@ namespace lui
 
 		game::fox::gr::Material* material_{};
 		std::uint64_t shader_{};
-		texture_t textures_[TEXTURE_COUNT]{};
+		texture_t textures_[texture_type_count]{};
 		bool randomize_shift_{};
 		std::uint32_t last_update_{};
 

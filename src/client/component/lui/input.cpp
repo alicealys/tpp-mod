@@ -175,11 +175,6 @@ namespace lui::input
 
 	bool handle_mouse_wheel(const bool down)
 	{
-		if (!key_catcher_enabled)
-		{
-			return false;
-		}
-
 		key_event_t key_event{};
 		key_event.key = 0;
 		key_event.is_down = down;
@@ -190,12 +185,12 @@ namespace lui::input
 			queue.emplace_back(key_event);
 		});
 
-		return true;
+		return key_catcher_enabled;
 	}
 
 	bool handle_key(const int key, const bool is_down, const bool is_game_console_bind)
 	{
-		if (!key_catcher_enabled || is_game_console_bind)
+		if (is_game_console_bind)
 		{
 			return false;
 		}
@@ -209,7 +204,7 @@ namespace lui::input
 			queue.emplace_back(key_event);
 		});
 
-		return true;
+		return key_catcher_enabled;
 	}
 
 	bool handle_char(const int key, const bool is_down, const bool is_game_console_bind)
@@ -229,7 +224,7 @@ namespace lui::input
 			queue.emplace_back(key_event);
 		});
 
-		return true;
+		return key_catcher_enabled;
 	}
 
 	bool is_key_catcher_enabled()

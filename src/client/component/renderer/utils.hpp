@@ -20,6 +20,7 @@ namespace renderer
 	struct params_t
 	{
 		float rotation;
+		float origin[3];
 		float perspective[5];
 	};
 
@@ -61,6 +62,6 @@ namespace renderer
 	void set_cull_mode_alpha(game::fox::gr::dg::plugins::Draw2DRenderer* instance, char cull_mode, char alpha);
 	void set_cmd_31(game::fox::gr::dg::plugins::Draw2DRenderer* instance, unsigned char flags);
 	void set_rotation(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float angle);
-	void set_position(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y);
+	void set_position(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y, float z);
 	void set_perspective(game::fox::gr::dg::plugins::Draw2DRenderer* instance, params_t* params);
 }

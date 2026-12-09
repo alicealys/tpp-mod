@@ -3,6 +3,8 @@
 #include "ui_text_input.hpp"
 
 #include "../renderer.hpp"
+#include "../utils.hpp"
+
 #include "component/renderer/fonts.hpp"
 
 #include <utils/string.hpp>
@@ -130,6 +132,9 @@ namespace lui
 
 		::renderer::params_t renderer_params{};
 		renderer_params.rotation = draw_info.rotation;
+		renderer_params.origin[0] = draw_info.origin[0];
+		renderer_params.origin[1] = draw_info.origin[1];
+		renderer_params.origin[2] = draw_info.origin[2] + 1.f;
 		std::memcpy(&renderer_params.perspective, &draw_info.perspective, sizeof(renderer_params.perspective));
 
 		if (this->buffer_.empty() || this->buffer_[0] == 0)
@@ -466,6 +471,22 @@ namespace lui
 	int ui_text_input::l_create(game::fox::Lua* lua)
 	{
 		const auto element = ui_text_input::create();
+
+		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TTABLE)
+		{
+			element_state_t default_state{};
+
+			game::lua::lua_pushvalue(lua->state, 1);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			parse_animation_state(lua->state, default_state);
+			element->register_animation_state("default", default_state);
+			element->animate_to_state("default");
+		}
+
 		game::fox::LuaPushEntity(lua->state, element.get());
 		return 1;
 	}

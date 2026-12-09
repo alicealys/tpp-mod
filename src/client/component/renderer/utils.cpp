@@ -512,7 +512,7 @@ namespace renderer
 		game::fox::gr::dg::plugins::Draw2DRenderer_::Execute_Packet2DRotation(instance, &packet);
 	}
 
-	void set_position(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y)
+	void set_position(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y, float z)
 	{
 		float v1[3]{};
 		float v2[3]{};
@@ -524,7 +524,7 @@ namespace renderer
 
 		v2[0] = x;
 		v2[1] = y;
-		v2[2] = 1.f;
+		v2[2] = z;
 
 		quat[0] = 1.f;
 		quat[1] = 0.f;

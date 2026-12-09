@@ -609,7 +609,7 @@ namespace binds
 		}
 
 		const auto mask = game::tpp::gm::player::player2System->player2System->tpp.pad->mask;
-		return mask & ~0x100;
+		return mask;
 	}
 
 	bool is_player_action_blocked()

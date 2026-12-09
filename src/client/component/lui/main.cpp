@@ -52,15 +52,14 @@ namespace lui
 
 		int l_register_module(game::lua::lua_State* state)
 		{
-			if (game::lua::lua_type(state, 1) != 4)
+			if (game::lua::lua_type(state, 1) != LUA_TSTRING)
 			{
 				game::lua::luaL_error(state, "RegisterModule: Invalid arguments - Usage: RegisterModule(script: string, priority: int)");
-				return 0;
 			}
 
 			const auto path = game::lua::lua_tolstring(state, 1, nullptr);
 
-			if (game::lua::lua_gettop(state) >= 2 && game::lua::lua_type(state, 2) == 3)
+			if (game::lua::lua_gettop(state) >= 2 && game::lua::lua_type(state, 2) == LUA_TNUMBER)
 			{
 				const auto priority = game::lua::lua_tointeger(state, 2);
 				modules::register_module(path, priority);
@@ -71,6 +70,46 @@ namespace lui
 			}
 
 			return 0;
+		}
+
+		int l_play_sound(game::lua::lua_State* state)
+		{
+			if (game::lua::lua_type(state, 1) != LUA_TNUMBER)
+			{
+				game::lua::luaL_error(state, "PlaySound: Invalid arguments - Usage: PlaySound(soundId: int)");
+			}
+
+			const auto sound = game::lua::lua_tointeger(state, 1);
+			play_sound(sound);
+			return 0;
+		}
+
+		int l_get_lang_text(game::lua::lua_State* state)
+		{
+			if (game::lua::lua_type(state, 1) != LUA_TSTRING)
+			{
+				game::lua::luaL_error(state, "GetLangText: Invalid arguments - Usage: GetLangText(key: string)");
+			}
+
+			const auto key = game::lua::lua_tolstring(state, 1, nullptr);
+			if (key == nullptr)
+			{
+				return 0;
+			}
+
+			game::fox::StringId string_id{};
+			if (std::strstr(key, "0x") == key)
+			{
+				string_id.id = std::strtoull(key, nullptr, 16);
+			}
+			else
+			{
+				game::tpp::ui::utility::GetStringId(&string_id, key);
+			}
+
+			const auto str = game::tpp::ui::utility::GetLangText(string_id);
+			game::lua::lua_pushstring(state, str);
+			return 1;
 		}
 	}
 
@@ -93,8 +132,25 @@ namespace lui
 		if (bind)
 		{
 			game::luaext::lua_bind_closure(bind, "RegisterModule", l_register_module, 1, 0, 0);
+			game::luaext::lua_bind_closure(bind, "PlaySound", l_play_sound, 1, 0, 0);
+			game::luaext::lua_bind_closure(bind, "GetLangText", l_play_sound, 1, 0, 0);
+			game::luaext::lua_bind_constant(bind, "HIDE_FLAG_PAUSED", hide_flag_paused, 1);
+			game::luaext::lua_bind_constant(bind, "HIDE_FLAG_DEAD", hide_flag_dead, 1);
+			game::luaext::lua_bind_constant(bind, "HIDE_FLAG_PAD_MASK", hide_flag_pad_mask, 1);
+			game::luaext::lua_bind_constant(bind, "HIDE_FLAG_MB_DEVICE", hide_flag_mb_device, 1);
+			game::luaext::lua_bind_constant(bind, "HIDE_FLAG_WEAPON_UI", hide_flag_weapon_ui, 1);
+			game::luaext::lua_bind_constant(bind, "TEXTURE_TYPE_BASE", texture_type_base, 1);
+			game::luaext::lua_bind_constant(bind, "TEXTURE_TYPE_MASK", texture_type_mask, 1);
+			game::luaext::lua_bind_constant(bind, "TEXTURE_TYPE_LAYER", texture_type_layer, 1);
+			game::luaext::lua_bind_constant(bind, "TEXTURE_TYPE_SCREEN", texture_type_screen, 1);
+			game::luaext::lua_bind_constant(bind, "BUTTON_STYLE_DEFAULT", button_style_default, 1);
 			game::luaext::lua_bind_end(bind, 0, 0, 0);
 		}
+	}
+
+	bool is_lui_enabled()
+	{
+		return lui_enabled->current.enabled();
 	}
 
 	class component final : public component_interface
@@ -130,7 +186,7 @@ namespace lui
 			});
 		}
 
-		void game_initialized()
+		void game_initialized() override
 		{
 			if (!lui_enabled->current.enabled())
 			{
@@ -141,7 +197,7 @@ namespace lui
 			scheduler::loop(update_ui, scheduler::main);
 		}
 
-		void end() override
+		void game_shutdown() override
 		{
 			if (!lui_enabled->current.enabled())
 			{
