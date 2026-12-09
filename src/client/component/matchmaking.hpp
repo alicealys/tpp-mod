@@ -28,6 +28,7 @@ namespace matchmaking
 	void kick_player_from_lobby(const game::steam_id steam_id);
 
 	void connect_to_lobby(game::steam_id lobby_id);
+	void finish_join_lobby(game::steam_id lobby_id);
 
 	void register_callback(const std::uint32_t type, const std::function<void(game::mgo_match_t*, const game::steam_id)> callback);
 }

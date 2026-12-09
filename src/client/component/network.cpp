@@ -8,6 +8,7 @@
 #include "console.hpp"
 #include "vars.hpp"
 #include "matchmaking.hpp"
+#include "session.hpp"
 
 #include <utils/hook.hpp>
 #include <utils/string.hpp>
@@ -137,29 +138,33 @@ namespace network
 		utils::hook::detour on_p2p_session_request_hook;
 		void on_p2p_session_request_stub(void* a1, game::P2PSessionRequest_t* request)
 		{
-			const auto blocked = player_lists.access<bool>([&](player_lists_t& lists)
+			if (session::is_host())
 			{
-				if (lists.banned.contains(request->remote.bits))
+				const auto blocked = player_lists.access<bool>([&](player_lists_t& lists)
 				{
-					return true;
+					if (lists.banned.contains(request->remote.bits))
+					{
+						return true;
+					}
+
+					if (var_whitelist->current.enabled() && !lists.whitelisted.contains(request->remote.bits))
+					{
+						return true;
+					}
+
+					return false;
+				});
+
+				if (blocked)
+				{
+					console::info("[network] not allowing connection from %lli\n", request->remote.bits);
+					matchmaking::kick_player_from_lobby(request->remote);
+					return;
 				}
 
-				if (var_whitelist->current.enabled() && !lists.whitelisted.contains(request->remote.bits))
-				{
-					return true;
-				}
-
-				return false;
-			});
-
-			if (blocked)
-			{
-				console::info("[network] not allowing connection from %lli\n", request->remote.bits);
-				matchmaking::kick_player_from_lobby(request->remote);
-				return;
+				console::info("[network] allowing connection from %lli\n", request->remote.bits);
 			}
 
-			console::info("[network] allowing connection from %lli\n", request->remote.bits);
 			on_p2p_session_request_hook.invoke<void>(a1, request);
 		}
 

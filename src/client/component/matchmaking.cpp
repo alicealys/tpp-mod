@@ -18,7 +18,7 @@
 #include <utils/hook.hpp>
 #include <utils/string.hpp>
 
-#define MATCH_VERSION 170
+#define MATCH_VERSION 171
 
 namespace matchmaking
 {
@@ -354,8 +354,9 @@ namespace matchmaking
 
 		void join_lobby_cb_stub(game::mgo_match_t* match, game::steam_id lobby_id)
 		{
-			join_lobby_cb_hook.invoke<void>(match, lobby_id);
+			//join_lobby_cb_hook.invoke<void>(match, lobby_id);
 			run_callbacks(event_join_lobby, match, lobby_id);
+			mods::join_lobby(match, lobby_id);
 		}
 
 		void start_transition_stub()
@@ -620,6 +621,12 @@ namespace matchmaking
 		return match->lobby_owner.bits == self_id.bits;
 	}
 
+	void finish_join_lobby(game::steam_id lobby_id)
+	{
+		const auto match = get_match();
+		join_lobby_cb_hook.invoke<void>(match, lobby_id);
+	}
+
 	class component final : public component_interface
 	{
 	public:
@@ -712,6 +719,16 @@ namespace matchmaking
 				{
 					connect_to_lobby(lobby_id);
 				}
+			});
+
+			command::add("connect", [](const command::params& params)
+			{
+				game::steam_id lobby_id{};
+
+				const auto lobby_id_s = params.get(1);
+				lobby_id.bits = std::strtoull(lobby_id_s.data(), nullptr, 0);
+
+				finish_join_lobby(lobby_id);
 			});
 
 			register_callback(event_create_lobby, [](game::mgo_match_t*, game::steam_id)

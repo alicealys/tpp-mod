@@ -16,7 +16,7 @@ namespace utils::http
 	{
 		struct progress_helper
 		{
-			const std::function<void(size_t, size_t, size_t)>* callback{};
+			const std::function<bool(size_t, size_t, size_t)>* callback{};
 			std::exception_ptr exception{};
 			std::chrono::high_resolution_clock::time_point start{};
 		};
@@ -32,9 +32,9 @@ namespace utils::http
 					std::chrono::seconds>(now - helper->start).count()));
 				const auto speed = dlnow / count;
 
-				if (*helper->callback)
+				if (*helper->callback && !(*helper->callback)(dlnow, dltotal, speed))
 				{
-					(*helper->callback)(dlnow, dltotal, speed);
+					return -1;
 				}
 			}
 			catch(...)
@@ -57,7 +57,7 @@ namespace utils::http
 	}
 
 	std::optional<std::string> get_data(const std::string& url, const headers& headers, 
-		const std::function<void(size_t, size_t, size_t)>& callback)
+		const std::function<bool(size_t, size_t, size_t)>& callback)
 	{
 		curl_slist* header_list = nullptr;
 		auto* curl = curl_easy_init();
@@ -105,7 +105,7 @@ namespace utils::http
 	}
 
 	std::optional<http_result> post_data(const std::string& url, const std::string& data,
-		const headers& headers, const std::function<void(size_t, size_t, size_t)>& callback, 
+		const headers& headers, const std::function<bool(size_t, size_t, size_t)>& callback,
 		const std::string& proxy)
 	{
 		curl_slist* header_list = nullptr;

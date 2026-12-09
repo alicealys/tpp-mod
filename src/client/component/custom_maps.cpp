@@ -46,7 +46,7 @@ namespace custom_maps
             std::uint8_t location_code;
             std::string name;
             std::string location_pack;
-            std::uint32_t hash;
+            std::uint32_t file_hash;
         };
 
         std::string current_pack;
@@ -213,7 +213,7 @@ namespace custom_maps
             map_info.location_code = location_code;
             map_info.name = name;
             map_info.location_pack = format_location_package(name);
-            map_info.hash = hash;
+            map_info.file_hash = hash;
             map_list[index] = map_info;
             return true;
         }
@@ -280,19 +280,6 @@ namespace custom_maps
             else
             {
                 utils::steam::set_lobby_data(lobby_id, "map_name", "");
-            }
-        }
-
-        void on_start_transition(game::mgo_match_t* match, game::steam_id lobby_id)
-        {
-            if (matchmaking::is_host())
-            {
-                return;
-            }
-
-            if (mods::try_download_mod(match, lobby_id))
-            {
-                command::execute("disconnect");
             }
         }
 
@@ -531,10 +518,12 @@ namespace custom_maps
             id.fields.id = static_cast<std::uint8_t>(i);
             id.fields.location_code = map_list[i].location_code;
 
+            const auto map_file = std::format("usermaps\\{}\\{}.dat", map_list[i].name, map_list[i].name);
+            const auto size = utils::io::file_size(map_file);
+
             utils::steam::set_lobby_data(lobby_id, "usermap_id", id.packed, idx);
             utils::steam::set_lobby_data(lobby_id, "usermap_name", map_list[i].name, idx);
-
-            const auto map_file = std::format("usermaps\\{}\\{}.dat", map_list[i].name, map_list[i].name);
+            utils::steam::set_lobby_data(lobby_id, "usermap_size", size, idx);
 
             mods::add_hash_job(map_file, [lobby_id, idx](const std::uint32_t hash)
             {
@@ -606,7 +595,7 @@ namespace custom_maps
     }
 
     bool check_download_map(const game::steam_id lobby_id, std::string& error, 
-        const std::string& base_url, std::vector<mods::mod_download_file_t>& files)
+        const std::string& base_url, std::vector<mods::mod_download_file_t>& files, const bool quick_check)
     {
         const auto map_id = utils::steam::get_lobby_data<std::uint32_t>(lobby_id, "map_id");
         if (map_id < get_builtin_map_count())
@@ -638,23 +627,22 @@ namespace custom_maps
             return false;
         }
 
+        if (quick_check)
+        {
+            return true;
+        }
+
         const auto map_path = format_usermap_path(map_info.name);
-        const auto map_hash_path = mods::get_hash_file_path(map_path);
+        const auto map_file_hash = mods::get_file_hash(map_path);
 
         mods::mod_download_file_t file{};
         file.path = map_path;
-        file.hash = map_info.hash;
+        file.hash = map_info.file_hash;
         file.url = base_url + file.path;
 
-        if (utils::io::file_exists(map_path) && utils::io::file_exists(map_hash_path))
+        if (map_file_hash == file.hash)
         {
-            const auto current_map_hash_txt = utils::io::read_file(map_hash_path);
-            const auto current_map_hash = std::strtoul(current_map_hash_txt.data(), nullptr, 0);
-
-            if (file.hash == current_map_hash)
-            {
-                return false;
-            }
+            return false;
         }
 
         files.emplace_back(file);
@@ -825,7 +813,6 @@ namespace custom_maps
                 return;
             }
 
-            matchmaking::register_callback(matchmaking::event_start_transition, on_start_transition);
             matchmaking::register_callback(matchmaking::event_leave_lobby, on_leave_lobby);
             matchmaking::register_callback(matchmaking::event_match_start, on_match_start);
         }

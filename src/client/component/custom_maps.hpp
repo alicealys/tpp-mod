@@ -11,7 +11,7 @@ namespace custom_maps
 	void on_lobby_create(game::mgo_match_t* match, game::steam_id lobby_id);
 	void sync_registered_maps(const game::steam_id lobby_id);
 	bool check_download_map(const game::steam_id lobby_id, std::string& error,
-		const std::string& base_url, std::vector<mods::mod_download_file_t>& files);
+		const std::string& base_url, std::vector<mods::mod_download_file_t>& files, const bool quick_check);
 
 	void register_usermaps();
 	void register_maps();

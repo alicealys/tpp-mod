@@ -29,6 +29,8 @@ namespace mods
     {
         utils::hook::detour fs_module_init_hook;
 
+        constexpr const auto max_download_size = 1024 * 1024 * 512;
+
         enum mod_flag_t
         {
             MOD_FLAG_NONE = (0 << 0),
@@ -59,15 +61,25 @@ namespace mods
         enum mod_download_state_t
         {
             download_state_none = 0,
-            download_state_ask_begin = 1,
-            download_state_ask_wait = 2,
-            download_state_ask_end = 3,
-            download_state_start = 4,
-            download_state_dl_begin= 5,
-            download_state_dl_wait = 6,
-            download_state_dl_cancel = 7,
-            download_state_error = 8,
-            download_state_end = 9,
+            download_state_check,
+            download_state_check_no_mod,
+            download_state_ask_begin,
+            download_state_ask_wait,
+            download_state_ask_end,
+            download_state_start,
+            download_state_dl_begin,
+            download_state_dl_wait ,
+            download_state_dl_cancel,
+            download_state_error,
+            download_state_end,
+        };
+
+        enum mod_download_error_t
+        {
+            download_error_none = 0,
+            download_error_no_data = 1,
+            download_error_size_exceeded = 2,
+            download_error_hash_mismatch = 3,
         };
 
         struct
@@ -76,6 +88,8 @@ namespace mods
             std::string mod_path;
             std::atomic_bool result;
             std::atomic_uint32_t state;
+            std::atomic_uint32_t download_progress;
+            std::uint32_t error;
             std::vector<mod_download_file_t> files;
             std::string server_url;
             game::steam_id target_lobby;
@@ -336,13 +350,6 @@ namespace mods
 
         void reload_assets()
         {
-            //const auto ui_system = game::environment::is_tpp()
-            //    ? game::fox::GetQuarkSystemTable()->applicationSystem->tpp.uiSystem
-            //    : game::fox::GetQuarkSystemTable()->applicationSystem->mgo.uiSystem;
-            //
-            //const auto menu_system = ui_system->menuSystem;
-            //menu_system->__vftable->SetLangChange(menu_system, 1);
-            
             scripting::script_exec("Mission.LoadLocation({force=true});Mission.LoadMission({force=true})");
             reload_language_block();
 
@@ -571,8 +578,8 @@ namespace mods
                 std::string script;
                 if (current_file != nullptr)
                 {
-                    script = std::format("TppUiCommand.SetPopupText(\"Downloading {} ({}/{}) {}\")", 
-                        current_file->path, index + 1, mod_download_state.files.size(), dots);
+                    script = std::format("TppUiCommand.SetPopupText(\"Downloading ^3{}^7 {}%{} ({}/{}) \")", 
+                        current_file->path, mod_download_state.download_progress.load(), dots, index + 1, mod_download_state.files.size());
                 }
                 else
                 {
@@ -599,161 +606,16 @@ namespace mods
             mod_download_state.mod_path.clear();
             mod_download_state.result = false;
             mod_download_state.target_lobby.bits = 0;
+            mod_download_state.download_progress = 0;
+            mod_download_state.error = 0;
         }
 
-        void mod_download_update_async()
-        {
-            switch (mod_download_state.state)
-            {
-            case download_state_dl_begin:
-            case download_state_dl_wait:
-            {
-                auto all_done = true;
-                for (auto& file : mod_download_state.files)
-                {
-                    if (file.done)
-                    {
-                        continue;
-                    }
-
-                    all_done = false;
-                    const auto data = utils::http::get_data(file.url);
-                    if (mod_download_state.state != download_state_dl_begin && 
-                        mod_download_state.state != download_state_dl_wait)
-                    {
-                        return;
-                    }
-
-                    if (!data.has_value())
-                    {
-                        console::error("[Mods] failed to download mod file %s, no data from server\n", file.path.data());
-                        mod_download_state.state = download_state_error;
-                        return;
-                    }
-
-                    const auto hash = utils::cryptography::crc32::compute(data.value());
-                    console::debug("[Mods] download file hash %X == %X\n", file.hash, hash);
-                    if (hash != file.hash)
-                    {
-                        console::error("[Mods] failed to download mod file %s, hash mismatch\n", file.path.data());
-                        mod_download_state.state = download_state_error;
-                        return;
-                    }
-
-                    std::lock_guard lock(mod_download_state.mutex);
-                    file.data = data.value();
-                    file.done = true;
-                }
-
-                if (all_done)
-                {
-                    mod_download_state.state = download_state_end;
-                    mod_download_state.result = true;
-                }
-            }
-            }
-        }
-
-        void mod_download_update()
-        {
-            static auto prev_state = mod_download_state.state.load();
-            if (prev_state != mod_download_state.state)
-            {
-                prev_state = mod_download_state.state;
-                console::debug("[Mods] mod_download_state: %i\n", prev_state);
-            }
-
-            switch (mod_download_state.state)
-            {
-            case download_state_none:
-                return;
-            case download_state_ask_begin:
-            case download_state_ask_wait:
-                mod_download_ask_popup_update();
-                break;
-            case download_state_ask_end:
-                mod_download_state.state = download_state_none;
-                break;
-            case download_state_start:
-                mod_download_state.state = download_state_dl_begin;
-                break;
-            case download_state_dl_begin:
-            case download_state_dl_wait:
-            {
-                mod_download_progress_popup_update();
-                break;
-            }
-            case download_state_dl_cancel:
-                mod_download_state.result = false;
-                mod_download_state.state = download_state_end;
-                break;
-            case download_state_error:
-                scripting::script_exec(
-                    "TppUiCommand.ErasePopup();"
-                    "TppUiCommand.ShowPopup(\"mod_download_error\");"
-                    "TppUiCommand.SetPopupText(\"Failed to download mod, check console for details\");");
-                mod_download_state.state = download_state_none;
-                console::debug("[Mods] mod download error!\n");
-                reset_mod_download();
-                break;
-            case download_state_end:
-                scripting::script_exec("TppUiCommand.ErasePopup();");
-                mod_download_state.state = download_state_none;
-                const bool result = mod_download_state.result.load();
-                console::debug("[Mods] mod download result: %i\n", result);
-
-                for (auto& file : mod_download_state.files)
-                {
-                    const auto hash_file = get_hash_file_path(file.path);
-                    if (!utils::io::write_file(file.path, file.data) || 
-                        !utils::io::write_file(hash_file, std::to_string(file.hash)))
-                    {
-                        console::error("[Mods] failed to write file %s\n", file.path.data());
-                        mod_download_state.state = download_state_error;
-                        break;
-                    }
-                }
-
-                scripting::script_exec("TppUiCommand.StopMbDvcTerminal()");
-
-                const auto target = mod_download_state.target_lobby;
-                if (mod_download_state.mod_path.empty() && !current_mod.path.has_value())
-                {
-                    scheduler::once([=]
-                    {
-                        matchmaking::connect_to_lobby(target);
-                    }, scheduler::main, 100ms);
-                }
-                else
-                {
-                    const auto post_load_cmd = std::format("connect_lobby {}", target.bits);
-                    const auto arg = std::format("+{}", post_load_cmd);
-
-                    if (mod_download_state.mod_path.empty())
-                    {
-                        mods::unload(arg);
-                    }
-                    else
-                    {
-                        mods::load(mod_download_state.mod_path, arg);
-                    }
-
-                    scheduler::once([post_load_cmd]
-                    {
-                        command::execute(post_load_cmd);
-                    }, scheduler::main, 3s);
-                }
-
-                reset_mod_download();
-                break;
-            }
-        }
-
-        bool check_download_mod(const game::steam_id lobby_id, 
-            std::string& new_fs_mod, 
-            std::string& error, 
+        bool check_download_mod(const game::steam_id lobby_id,
+            std::string& new_fs_mod,
+            std::string& error,
             std::string& base_url,
-            std::vector<mod_download_file_t>& files)
+            std::vector<mod_download_file_t>& files,
+            bool quick_check)
         {
             base_url = utils::steam::get_lobby_data<std::string>(lobby_id, "mod_base_url", -1, 256);
             if (!base_url.ends_with("/"))
@@ -793,62 +655,336 @@ namespace mods
                 return false;
             }
 
-            new_fs_mod = server_mod;
-
-            static std::unordered_set<std::string> allowed_file_types =
+            if (quick_check)
             {
-                {".json"},
-                {".dat"},
-            };
+                return true;
+            }
+
+            new_fs_mod = server_mod;
 
             for (auto i = 0; i < num_files; i++)
             {
-                const auto file_name = utils::steam::get_lobby_data<std::string>(lobby_id, "mod_file_name", i, 32);
-                const auto file_hash = utils::steam::get_lobby_data<std::uint32_t>(lobby_id, "mod_file_hash", i);
+                const auto source_file_name = utils::steam::get_lobby_data<std::string>(lobby_id, "mod_file_name", i, 32);
+                const auto source_file_hash = utils::steam::get_lobby_data<std::uint32_t>(lobby_id, "mod_file_hash", i);
 
-                if (!validate_file_name(file_name) || file_hash == 0)
+                if (!validate_file_name(source_file_name) || source_file_hash == 0)
                 {
                     error = "Invalid mod filename";
                     return false;
                 }
 
-                const auto dot_pos = file_name.find_last_of('.');
+                const auto dot_pos = source_file_name.find_last_of('.');
                 if (dot_pos == std::string::npos)
                 {
                     error = "Invalid mod filename";
                     return false;
                 }
 
-                const auto ext = file_name.substr(dot_pos);
-                if (!allowed_file_types.contains(ext))
+                const auto ext = source_file_name.substr(dot_pos);
+                if (!is_allowed_download_file_ext(ext))
                 {
                     error = "Invalid mod file type";
                     return false;
                 }
 
                 mod_download_file_t file{};
-                file.path = std::format("{}/{}", server_mod, file_name);
-                file.hash = file_hash;
+                file.path = std::format("{}/{}", server_mod, source_file_name);
+                file.hash = source_file_hash;
                 file.url = base_url + file.path;
 
-                const auto hash_file = get_hash_file_path(file.path);
-                if (utils::io::file_exists(file.path) && utils::io::file_exists(hash_file))
-                {
-                    const auto hash_txt = utils::io::read_file(hash_file);
-                    const auto hash = std::strtoul(hash_txt.data(), nullptr, 0);
-
-                    if (hash != file.hash)
-                    {
-                        files.emplace_back(file);
-                    }
-                }
-                else
+                const auto target_hash = get_file_hash(file.path);
+                if (target_hash != source_file_hash)
                 {
                     files.emplace_back(file);
                 }
             }
 
             return !files.empty();
+        }
+
+        void abort_lobby_join(const game::steam_id lobby_id)
+        {
+            if (game::s_mgoMatchMakingManager->state > 19)
+            {
+                // already ingame
+                command::execute("disconnect");
+            }
+            else
+            {
+                // in menus
+                const auto steam_matchmaking = (*game::SteamMatchmaking)();
+                steam_matchmaking->__vftable->LeaveLobby(steam_matchmaking, lobby_id);
+                game::s_mgoMatchMakingManager->state = 2;
+                scripting::script_exec("TppSoundDaemon.ResetMute(\"Loading\")");
+            }
+        }
+
+        void mod_download_check_update()
+        {
+            console::debug("[Mods] checking for download...\n");
+
+            std::string new_fs_mod;
+            std::string error;
+            std::string base_url;
+
+            auto needs_download = false;
+            needs_download |= check_download_mod(mod_download_state.target_lobby, new_fs_mod, error, base_url, mod_download_state.files, false);
+            needs_download |= custom_maps::check_download_map(mod_download_state.target_lobby, error, base_url, mod_download_state.files, false);
+
+            console::debug("[Mods] needs download: %i, error: %s\n", needs_download, error.data());
+
+            if (needs_download)
+            {
+                mod_download_state.mod_path = new_fs_mod;
+                mod_download_state.state = download_state_ask_begin;
+
+                scripting::script_exec(std::format(
+                    "TppUiCommand.ErasePopup();"
+                    "TppUiCommand.ShowPopup(\"mod_download_ask_popup\", Popup.TYPE_TWO_BUTTON);"
+                    "TppUiCommand.SetPopupText(\"This server is running a mod, accept the download (url: {})?\")", base_url));
+            }
+            else if (!error.empty())
+            {
+                mod_download_state.state = download_state_none;
+                abort_lobby_join(mod_download_state.target_lobby);
+
+                scripting::script_exec(std::format(
+                    "TppUiCommand.ErasePopup();"
+                    "TppUiCommand.ShowPopup(\"mod_download_error_popup\");"
+                    "TppUiCommand.SetPopupText(\"ERROR: {}\")", error));
+            }
+            else if (new_fs_mod != var_fs_mod_path->current.get_string())
+            {
+                mod_download_state.state = download_state_none;
+                abort_lobby_join(mod_download_state.target_lobby);
+
+                const auto post_load_cmd = std::format("connect_lobby {}", mod_download_state.target_lobby.bits);
+                const auto arg = std::format("+{}", post_load_cmd);
+
+                if (new_fs_mod.empty())
+                {
+                    mods::unload(arg);
+                }
+                else
+                {
+                    mods::load(new_fs_mod, arg);
+                }
+
+                scheduler::once([=]
+                {
+                    command::execute(post_load_cmd);
+                }, scheduler::main, 3s);
+            }
+            else
+            {
+                mod_download_state.state = download_state_check_no_mod;
+            }
+        }
+
+        const char* get_download_error_text(const std::uint32_t error)
+        {
+            switch (error)
+            {
+            case download_error_no_data:
+                return "No data from server";
+            case download_error_hash_mismatch:
+                return "Downloaded files don't match server hash";
+            case download_error_size_exceeded:
+                return "Download file exceeded 512MB";
+            }
+
+            return "";
+        }
+
+        bool http_progress_callback(std::size_t dl_now, std::size_t dl_total, std::size_t speed)
+        {
+            if (mod_download_state.state != download_state_dl_begin &&
+                mod_download_state.state != download_state_dl_wait)
+            {
+                return false;
+            }
+
+            if (dl_now > max_download_size || dl_total > max_download_size)
+            {
+                mod_download_state.error = download_error_size_exceeded;
+                return false;
+            }
+
+            mod_download_state.download_progress = static_cast<std::uint32_t>(100.0 * 
+                (static_cast<double>(dl_now) / static_cast<double>(dl_total)));
+            return true;
+        }
+
+        void mod_download_update_async()
+        {
+            switch (mod_download_state.state)
+            {
+            case download_state_check:
+                mod_download_check_update();
+                return;
+            case download_state_dl_begin:
+            case download_state_dl_wait:
+            {
+                auto all_done = true;
+                for (auto& file : mod_download_state.files)
+                {
+                    if (file.done)
+                    {
+                        continue;
+                    }
+
+                    all_done = false;
+
+                    mod_download_state.download_progress = 0;
+                    mod_download_state.error = 0;
+
+                    const auto data = utils::http::get_data(file.url, {}, http_progress_callback);
+                    if (mod_download_state.state != download_state_dl_begin && 
+                        mod_download_state.state != download_state_dl_wait)
+                    {
+                        return;
+                    }
+
+                    if (mod_download_state.error != 0)
+                    {
+                        mod_download_state.state = download_state_error;
+                        return;
+                    }
+
+                    if (!data.has_value())
+                    {
+                        console::error("[Mods] failed to download mod file %s, no data from server\n", file.path.data());
+                        mod_download_state.state = download_state_error;
+                        mod_download_state.error = download_error_no_data;
+                        return;
+                    }
+
+                    const auto hash = utils::cryptography::crc32::compute(data.value());
+                    console::debug("[Mods] download file hash %X == %X\n", file.hash, hash);
+                    if (hash != file.hash)
+                    {
+                        console::error("[Mods] failed to download mod file %s, hash mismatch\n", file.path.data());
+                        mod_download_state.state = download_state_error;
+                        mod_download_state.error = download_error_hash_mismatch;
+                        return;
+                    }
+
+                    std::lock_guard lock(mod_download_state.mutex);
+                    file.data = data.value();
+                    file.done = true;
+                }
+
+                if (all_done)
+                {
+                    mod_download_state.state = download_state_end;
+                    mod_download_state.result = true;
+                }
+            }
+            }
+        }
+
+        void mod_download_update()
+        {
+            static auto prev_state = mod_download_state.state.load();
+            if (prev_state != mod_download_state.state)
+            {
+                prev_state = mod_download_state.state;
+                console::debug("[Mods] mod_download_state: %i\n", prev_state);
+            }
+
+            switch (mod_download_state.state)
+            {
+            case download_state_none:
+                return;
+            case download_state_check_no_mod:
+                matchmaking::finish_join_lobby(mod_download_state.target_lobby);
+                reset_mod_download();
+                return;
+            case download_state_ask_begin:
+            case download_state_ask_wait:
+                mod_download_ask_popup_update();
+                break;
+            case download_state_ask_end:
+                mod_download_state.state = download_state_none;
+                abort_lobby_join(mod_download_state.target_lobby);
+                reset_mod_download();
+                break;
+            case download_state_start:
+                mod_download_state.state = download_state_dl_begin;
+                break;
+            case download_state_dl_begin:
+            case download_state_dl_wait:
+                mod_download_progress_popup_update();
+                break;
+            case download_state_dl_cancel:
+                mod_download_state.result = false;
+                mod_download_state.state = download_state_end;
+                abort_lobby_join(mod_download_state.target_lobby);
+                reset_mod_download();
+                break;
+            case download_state_error:
+                scripting::script_exec(std::format(
+                    "TppUiCommand.ErasePopup();"
+                    "TppUiCommand.ShowPopup(\"mod_download_error\");"
+                    "TppUiCommand.SetPopupText(\"Failed to download mod: {}\");", get_download_error_text(mod_download_state.error)));
+                mod_download_state.state = download_state_none;
+                console::debug("[Mods] mod download error!\n");
+                abort_lobby_join(mod_download_state.target_lobby);
+                reset_mod_download();
+                break;
+            case download_state_end:
+                scripting::script_exec("TppUiCommand.ErasePopup();");
+                mod_download_state.state = download_state_none;
+                const bool result = mod_download_state.result.load();
+                console::debug("[Mods] mod download result: %i\n", result);
+
+                for (auto& file : mod_download_state.files)
+                {
+                    if (!utils::io::write_file(file.path, file.data))
+                    {
+                        console::error("[Mods] failed to write file %s\n", file.path.data());
+                        mod_download_state.state = download_state_error;
+                        break;
+                    }
+                }
+
+                scripting::script_exec("TppUiCommand.StopMbDvcTerminal()");
+
+                const auto target = mod_download_state.target_lobby;
+                if (mod_download_state.mod_path.empty() && !current_mod.path.has_value())
+                {
+                    const auto current_lobby = matchmaking::get_lobby_id();
+                    if (target.bits != current_lobby.bits)
+                    {
+                        scheduler::once([=]
+                        {
+                            matchmaking::connect_to_lobby(target);
+                        }, scheduler::main, 100ms);
+                    }
+                }
+                else
+                {
+                    const auto post_load_cmd = std::format("connect_lobby {}", target.bits);
+                    const auto arg = std::format("+{}", post_load_cmd);
+
+                    if (mod_download_state.mod_path.empty())
+                    {
+                        mods::unload(arg);
+                    }
+                    else
+                    {
+                        mods::load(mod_download_state.mod_path, arg);
+                    }
+
+                    scheduler::once([post_load_cmd]
+                    {
+                        command::execute(post_load_cmd);
+                    }, scheduler::main, 3s);
+                }
+
+                reset_mod_download();
+                break;
+            }
         }
 
         void on_lobby_create(game::mgo_match_t* match, const game::steam_id lobby_id)
@@ -867,7 +1003,7 @@ namespace mods
             const auto add_file = [&](const std::string& name)
             {
                 const auto path = std::format("{}\\{}", current_mod.path.value(), name);
-                const auto data = utils::io::read_file(path);
+                const auto size = utils::io::file_size(path);
                 auto index = count++;
 
                 add_hash_job(path, [lobby_id, index](const std::uint32_t hash)
@@ -876,6 +1012,7 @@ namespace mods
                 });
 
                 utils::steam::set_lobby_data(lobby_id, "mod_file_name", name, index);
+                utils::steam::set_lobby_data(lobby_id, "mod_file_size", size, index);
             };
 
             if (current_mod.has_info)
@@ -939,6 +1076,73 @@ namespace mods
 
             return result || hash_job_count > 0;
         }
+
+        bool wait_for_download_stub(__int64 a1)
+        {
+            const auto result = utils::hook::invoke<char>(SELECT_VALUE_LANG(0x1403708E0, 0x0), a1);
+            if (matchmaking::is_host())
+            {
+                return result;
+            }
+
+            if (mod_download_state.state != download_state_none)
+            {
+                return true;
+            }
+
+            return result;
+        }
+
+        void on_start_transition(game::mgo_match_t* match, game::steam_id lobby_id)
+        {
+            if (game::s_mgoMatchMakingManager->state < 19 || matchmaking::is_host())
+            {
+                return;
+            }
+
+            std::string new_fs_mod;
+            std::string error;
+            std::string base_url;
+
+            auto needs_download = false;
+            needs_download |= check_download_mod(lobby_id, new_fs_mod, error, base_url, mod_download_state.files, true);
+            needs_download |= custom_maps::check_download_map(lobby_id, error, base_url, mod_download_state.files, true);
+
+            if (needs_download)
+            {
+                mod_download_state.state = download_state_check;
+                mod_download_state.target_lobby = lobby_id;
+            }
+        }
+    }
+
+    void join_lobby(game::mgo_match_t* match, const game::steam_id lobby_id)
+    {
+        const auto self_id = matchmaking::get_current_steam_id();
+        if (match->lobby_owner.bits == self_id.bits)
+        {
+            matchmaking::finish_join_lobby(lobby_id);
+            return;
+        }
+
+        custom_maps::sync_registered_maps(lobby_id);
+
+        std::string new_fs_mod;
+        std::string error;
+        std::string base_url;
+
+        auto needs_download = false;
+        needs_download |= check_download_mod(lobby_id, new_fs_mod, error, base_url, mod_download_state.files, true);
+        needs_download |= custom_maps::check_download_map(lobby_id, error, base_url, mod_download_state.files, true);
+
+        if (!needs_download)
+        {
+            matchmaking::finish_join_lobby(lobby_id);
+            return;
+        }
+
+        mod_download_state.state = download_state_check;
+        mod_download_state.target_lobby = lobby_id;
     }
 
     bool try_download_mod(game::mgo_match_t* match, const game::steam_id lobby_id)
@@ -957,8 +1161,8 @@ namespace mods
         std::string base_url;
 
         auto needs_download = false;
-        needs_download |= check_download_mod(lobby_id, new_fs_mod, error, base_url, mod_download_state.files);
-        needs_download |= custom_maps::check_download_map(lobby_id, error, base_url, mod_download_state.files);
+        needs_download |= check_download_mod(lobby_id, new_fs_mod, error, base_url, mod_download_state.files, false);
+        needs_download |= custom_maps::check_download_map(lobby_id, error, base_url, mod_download_state.files, false);
 
         if (needs_download)
         {
@@ -1182,6 +1386,43 @@ namespace mods
         console::info("--------------------------\n");
     }
 
+    bool is_allowed_download_file_ext(const std::string& ext)
+    {
+        if (ext == ".json")
+        {
+            return true;
+        }
+
+        if (ext == ".dat")
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    std::uint32_t get_file_hash(const std::string& file)
+    {
+        std::ifstream stream(file, std::ios::binary);
+        if (!stream.is_open())
+        {
+            return 0u;
+        }
+
+        std::string buffer;
+        buffer.resize(0x10000);
+
+        auto crc_value = crc32(0L, Z_NULL, 0);
+        while (stream.is_open() && !stream.eof())
+        {
+            stream.read(buffer.data(), buffer.size());
+            crc_value = crc32(crc_value, reinterpret_cast<std::uint8_t*>(buffer.data()), static_cast<std::uint32_t>(stream.gcount()));
+            std::memset(buffer.data(), 0, buffer.size());
+        }
+
+        return crc_value;
+    }
+
     std::string get_hash_file_path(const std::string& file)
     {
         const auto path = std::filesystem::path(file);
@@ -1202,6 +1443,7 @@ namespace mods
             {
                 var_sv_base_url = vars::register_string("sv_base_url", "", vars::var_flag_saved, "base url for server mod downloading (sent to lobby members)");
                 utils::hook::call(SELECT_VALUE_LANG(0x140893B9F, 0x0), wait_for_hash_jobs_stub);
+                utils::hook::call(SELECT_VALUE_LANG(0x1408941FA, 0x0), wait_for_download_stub);
             }
 
             fs_module_init_hook.create(SELECT_VALUE(0x14003A960, 0x14003A830, 0x0, 0x0), fs_module_init_stub);
@@ -1282,6 +1524,7 @@ namespace mods
 
             matchmaking::register_callback(matchmaking::event_join_lobby, try_download_mod);
             matchmaking::register_callback(matchmaking::event_create_lobby, on_lobby_create);
+            matchmaking::register_callback(matchmaking::event_start_transition, on_start_transition);
 
             scheduler::loop(mod_download_update, scheduler::main);
             scheduler::loop(mod_download_update_async, scheduler::async);
