@@ -265,6 +265,18 @@ namespace lui
 			parse_animation_state(lua->state, default_state);
 			element->register_animation_state("default", default_state);
 			element->animate_to_state("default");
+
+			std::string text;
+			if (lua_getfield_string(lua->state, text, "text"))
+			{
+				element->set_text(text);
+			}
+
+			color_t outline{};
+			if (lua_gettable_color(lua->state, outline, "outlineColor"))
+			{
+				element->set_outline_color(outline.r, outline.g, outline.b, outline.a);
+			}
 		}
 
 		game::fox::LuaPushEntity(lua->state, element.get());
@@ -353,7 +365,7 @@ namespace lui
 		}
 
 		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
-		element->use_stencil_ = static_cast<std::uint32_t>(game::lua::lua_toboolean(lua->state, 2));
+		element->use_stencil_ = game::lua::lua_toboolean(lua->state, 2);
 		return 0;
 	}
 

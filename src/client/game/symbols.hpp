@@ -97,6 +97,7 @@ namespace game
 		namespace LuaEntityBase_
 		{
 			WEAK symbol<void(LuaEntityBase*, Lua*, EntityInfo*)> LuaEntityBase_{0x1400F7990, 0x1400F94A0, 0x0, 0x0};
+			WEAK symbol<void(LuaEntityBase*, void*)> DefCreateFunc{0x1400F79C0, 0x1400F94D0, 0x0, 0x0};
 			WEAK symbol<void(LuaEntityBase*, const char*, void*)> DefFunc{0x1400F79D0, 0x1400F94E0, 0x0, 0x0};
 		}
 

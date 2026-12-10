@@ -311,6 +311,9 @@ namespace lui
 		static int l_register_event_handler(game::fox::Lua* lua);
 		static int l_dispatch_event(game::fox::Lua* lua);
 
+		static int l_get_metadata(game::fox::Lua* lua);
+		static int l_set_metadata(game::fox::Lua* lua);
+
 		template <typename T>
 		T* cast()
 		{

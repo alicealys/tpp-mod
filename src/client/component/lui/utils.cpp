@@ -227,7 +227,7 @@ namespace lui
 		return &inst->offset;
 	}
 
-	void lua_getfield_float(game::lua::lua_State* state, float& dest, const char* field)
+	bool lua_getfield_float(game::lua::lua_State* state, float& dest, const char* field)
 	{
 		game::lua::lua_getfield(state, -1, field);
 		const auto _0 = gsl::finally([&]
@@ -238,10 +238,15 @@ namespace lui
 		if (game::lua::lua_type(state, -1) == LUA_TNUMBER)
 		{
 			dest = static_cast<float>(game::lua::lua_tonumber(state, -1));
+			return true;
+		}
+		else
+		{
+			return false;
 		}
 	}
 
-	void lua_getfield_uint(game::lua::lua_State* state, unsigned int& dest, const char* field)
+	bool lua_getfield_uint(game::lua::lua_State* state, unsigned int& dest, const char* field)
 	{
 		game::lua::lua_getfield(state, -1, field);
 		const auto _0 = gsl::finally([&]
@@ -252,10 +257,15 @@ namespace lui
 		if (game::lua::lua_type(state, -1) == LUA_TNUMBER)
 		{
 			dest = static_cast<unsigned int>(game::lua::lua_tointeger(state, -1));
+			return true;
+		}
+		else
+		{
+			return false;
 		}
 	}
 
-	void lua_getfield_bool(game::lua::lua_State* state, bool& dest, const char* field)
+	bool lua_getfield_bool(game::lua::lua_State* state, bool& dest, const char* field)
 	{
 		game::lua::lua_getfield(state, -1, field);
 		const auto _0 = gsl::finally([&]
@@ -266,11 +276,18 @@ namespace lui
 		if (game::lua::lua_type(state, -1) == LUA_TBOOLEAN)
 		{
 			dest = static_cast<bool>(game::lua::lua_toboolean(state, -1));
+			return true;
+		}
+		else
+		{
+			return false;
 		}
 	}
 
-	void lua_getfield_string(game::lua::lua_State* state, std::string& dest, const char* field)
+	bool lua_getfield_string(game::lua::lua_State* state, std::string& dest, const char* field)
 	{
+		dest.clear();
+
 		game::lua::lua_getfield(state, -1, field);
 		const auto _0 = gsl::finally([&]
 		{
@@ -280,6 +297,98 @@ namespace lui
 		if (game::lua::lua_type(state, -1) == LUA_TSTRING)
 		{
 			dest = game::lua::lua_tolstring(state, -1, nullptr);
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+
+	bool lua_getfield_string(game::lua::lua_State* state, const char*& dest, const char* field)
+	{
+		dest = nullptr;
+
+		game::lua::lua_getfield(state, -1, field);
+		const auto _0 = gsl::finally([&]
+		{
+			game_lua_pop(state, 1);
+		});
+
+		if (game::lua::lua_type(state, -1) == LUA_TSTRING)
+		{
+			dest = game::lua::lua_tolstring(state, -1, nullptr);
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+
+	bool lua_gettable_color(game::lua::lua_State* state, color_t& color, const char* field)
+	{
+		game::lua::lua_getfield(state, -1, field);
+		const auto _1 = gsl::finally([&]
+		{
+			game_lua_pop(state, 1);
+		});
+
+		if (game::lua::lua_type(state, -1) == LUA_TTABLE)
+		{
+			lua_getfield_float(state, color.r, "r");
+			lua_getfield_float(state, color.g, "g");
+			lua_getfield_float(state, color.b, "b");
+			lua_getfield_float(state, color.a, "a");
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+
+	bool lua_gettable_perspective(game::lua::lua_State* state, perspective_t& perspective, const char* field)
+	{
+		game::lua::lua_getfield(state, -1, field);
+		const auto _1 = gsl::finally([&]
+		{
+			game_lua_pop(state, 1);
+		});
+
+		if (game::lua::lua_type(state, -1) == LUA_TTABLE)
+		{
+			lua_getfield_float(state, perspective.params[0], "focalLength");
+			lua_getfield_float(state, perspective.params[1], "x");
+			lua_getfield_float(state, perspective.params[2], "y");
+			lua_getfield_float(state, perspective.params[3], "z");
+			lua_getfield_float(state, perspective.params[4], "w");
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+
+	bool lua_gettable_origin(game::lua::lua_State* state, float (&origin)[3], const char* field)
+	{
+		game::lua::lua_getfield(state, -1, field);
+		const auto _1 = gsl::finally([&]
+		{
+			game_lua_pop(state, 1);
+		});
+
+		if (game::lua::lua_type(state, -1) == LUA_TTABLE)
+		{
+			lua_getfield_float(state, origin[0], "x");
+			lua_getfield_float(state, origin[1], "y");
+			lua_getfield_float(state, origin[2], "z");
+			return true;
+		}
+		else
+		{
+			return false;
 		}
 	}
 
@@ -322,53 +431,9 @@ namespace lui
 		lua_getfield_uint(state, new_state.position.alignment, "alignment");
 		lua_getfield_uint(state, new_state.position.vertical_alignment, "verticalAlignment");
 
-		{
-			game::lua::lua_getfield(state, -1, "color");
-			const auto _1 = gsl::finally([&]
-			{
-				game_lua_pop(state, 1);
-			});
-
-			if (game::lua::lua_type(state, -1) == LUA_TTABLE)
-			{
-				lua_getfield_float(state, new_state.color.r, "r");
-				lua_getfield_float(state, new_state.color.g, "g");
-				lua_getfield_float(state, new_state.color.b, "b");
-				lua_getfield_float(state, new_state.color.a, "a");
-			}
-		}
-
-		{
-			game::lua::lua_getfield(state, -1, "perspective");
-			const auto _1 = gsl::finally([&]
-			{
-				game_lua_pop(state, 1);
-			});
-
-			if (game::lua::lua_type(state, -1) == LUA_TTABLE)
-			{
-				lua_getfield_float(state, new_state.position.perspective.params[0], "focalLength");
-				lua_getfield_float(state, new_state.position.perspective.params[1], "x");
-				lua_getfield_float(state, new_state.position.perspective.params[2], "y");
-				lua_getfield_float(state, new_state.position.perspective.params[3], "z");
-				lua_getfield_float(state, new_state.position.perspective.params[4], "w");
-			}
-		}
-
-		{
-			game::lua::lua_getfield(state, -1, "origin");
-			const auto _1 = gsl::finally([&]
-			{
-				game_lua_pop(state, 1);
-			});
-
-			if (game::lua::lua_type(state, -1) == LUA_TTABLE)
-			{
-				lua_getfield_float(state, new_state.position.origin[0], "x");
-				lua_getfield_float(state, new_state.position.origin[1], "y");
-				lua_getfield_float(state, new_state.position.origin[2], "z");
-			}
-		}
+		lua_gettable_color(state, new_state.color, "color");
+		lua_gettable_perspective(state, new_state.position.perspective, "perspective");
+		lua_gettable_origin(state, new_state.position.origin, "origin");
 	}
 
 	namespace utils

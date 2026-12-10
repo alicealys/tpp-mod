@@ -104,6 +104,8 @@ namespace lui
 			return iter->second.as<T>();
 		}
 
+		const object_value* get_raw(const std::string& key) const;
+
 		template <typename T>
 		void set(const std::string& key, const T& value)
 		{

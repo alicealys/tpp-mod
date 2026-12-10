@@ -485,6 +485,18 @@ namespace lui
 			parse_animation_state(lua->state, default_state);
 			element->register_animation_state("default", default_state);
 			element->animate_to_state("default");
+
+			std::string text;
+			if (lua_getfield_string(lua->state, text, "hintText"))
+			{
+				element->set_hint_text(text);
+			}
+
+			color_t outline{};
+			if (lua_gettable_color(lua->state, outline, "outlineColor"))
+			{
+				element->set_outline_color(outline.r, outline.g, outline.b, outline.a);
+			}
 		}
 
 		game::fox::LuaPushEntity(lua->state, element.get());

@@ -165,4 +165,15 @@ namespace lui
 	{
 		return this->values_;
 	}
+
+	const object_value* object::get_raw(const std::string& key) const
+	{
+		const auto iter = this->values_.find(key);
+		if (iter == this->values_.end())
+		{
+			return nullptr;
+		}
+
+		return &iter->second;
+	}
 }

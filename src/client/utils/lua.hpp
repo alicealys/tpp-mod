@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game/game.hpp"
+#include "entity.hpp"
 
 namespace utils::lua
 {
@@ -45,7 +46,7 @@ namespace utils::lua
 	class lua_stateless_value
 	{
 	public:
-		using variant_t = std::variant<bool, double, std::string>;
+		using variant_t = std::variant<bool, double, std::string, fox::entity_ptr<fox::entity>>;
 		lua_stateless_value(game::lua::lua_State* state, int index);
 
 		std::int32_t get_type() const;
@@ -53,10 +54,12 @@ namespace utils::lua
 		std::string get_string() const;
 		double get_number() const;
 		bool get_bool() const;
+		fox::entity_ptr<fox::entity> get_entity() const;
 
 		bool is_bool() const;
 		bool is_number() const;
 		bool is_string() const;
+		bool is_entity() const;
 
 		bool is_true() const;
 

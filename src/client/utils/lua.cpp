@@ -56,6 +56,9 @@ namespace utils::lua
 		case LUA_TSTRING:
 			this->value_ = game::lua::lua_tolstring(state, index, &len);
 			break;
+		case LUA_TLIGHTUSERDATA:
+			this->value_ = reinterpret_cast<fox::entity*>(game::fox::LuaCheckEntity(state, index));
+			break;
 		}
 	}
 
@@ -89,14 +92,24 @@ namespace utils::lua
 		return this->is_bool() && this->get_bool();
 	}
 
+	bool lua_stateless_value::is_string() const
+	{
+		return this->type_ == LUA_TSTRING;
+	}
+
+	bool lua_stateless_value::is_entity() const
+	{
+		return this->type_ == LUA_TLIGHTUSERDATA;
+	}
+
 	std::string lua_stateless_value::get_string() const
 	{
 		return std::get<std::string>(this->value_);
 	}
 
-	bool lua_stateless_value::is_string() const
+	fox::entity_ptr<fox::entity> lua_stateless_value::get_entity() const
 	{
-		return this->type_ == LUA_TSTRING;
+		return std::get<fox::entity_ptr<fox::entity>>(this->value_);
 	}
 
 	std::string lua_stateless_value::to_string() const
@@ -118,7 +131,17 @@ namespace utils::lua
 		case LUA_TFUNCTION:
 			return "[function]";
 		case LUA_TLIGHTUSERDATA:
-			return "[lightuserdata]";
+		{
+			const auto entity = this->get_entity();
+			if (entity == nullptr)
+			{
+				return "NULL ENTITY";
+			}
+			else
+			{
+				return utils::string::va("%s: 0x%p", entity->get_entity_info()->entityName.data->buffer, entity.get());
+			}
+		}
 		case LUA_TTHREAD:
 			return "[thread]";
 		}

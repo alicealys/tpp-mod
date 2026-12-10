@@ -35,8 +35,27 @@ namespace lui
 
 		game::fox::EntityInfo* get_entity_info() override;
 
+		static game::fox::EntityInfo* get_class_entity_info();
+		static void export_scripts(game::fox::Lua* lua);
+
+		void set_shader(const std::uint64_t hash);
+		void set_shader(const std::string& path);
+
+		void set_texture(const std::uint64_t hash, const std::uint32_t type = texture_type_base);
+		void set_texture(const std::string& path, const std::uint32_t type = texture_type_base);
+		void set_texture(const char* path, const std::uint32_t type = texture_type_base);
+
+		void set_uv_center(float u, float v, const std::uint32_t type = texture_type_base);
+		void set_uv_shift(float u, float v, const std::uint32_t type = texture_type_base);
+		void set_uv_repeat(float u, float v, const std::uint32_t type = texture_type_base);
+
+		void set_blend(float blend, const std::uint32_t type = texture_type_base);
+
+		void set_random_uv_shift(bool enabled);
+
 		static int l_create(game::fox::Lua* lua);
 		static int l_set_texture(game::fox::Lua* lua);
+		static int l_set_random_uv_shift(game::fox::Lua* lua);
 
 		template <std::uint32_t TextureType>
 		static int l_set_texture_type(game::fox::Lua* lua)
@@ -67,23 +86,6 @@ namespace lui
 
 			return 0;
 		}
-
-		static game::fox::EntityInfo* get_class_entity_info();
-		static void export_scripts(game::fox::Lua* lua);
-
-		void set_shader(const std::uint64_t hash);
-		void set_shader(const std::string& path);
-
-		void set_texture(const std::uint64_t hash, const std::uint32_t type = texture_type_base);
-		void set_texture(const std::string& path, const std::uint32_t type = texture_type_base);
-
-		void set_uv_center(float u, float v, const std::uint32_t type = texture_type_base);
-		void set_uv_shift(float u, float v, const std::uint32_t type = texture_type_base);
-		void set_uv_repeat(float u, float v, const std::uint32_t type = texture_type_base);
-
-		void set_blend(float blend, const std::uint32_t type = texture_type_base);
-
-		void set_random_uv_shift(bool enabled);
 
 	private:
 		void draw_internal(const draw_info_t& inherit) const override;

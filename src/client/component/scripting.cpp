@@ -589,7 +589,7 @@ namespace scripting
 				}
 			}
 
-			console::info("[TppMod.Print] %s\n", buffer.data());
+			console::info("[lua] %s\n", buffer.data());
 			return 0;
 		}
 

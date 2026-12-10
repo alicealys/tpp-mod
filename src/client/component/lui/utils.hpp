@@ -36,10 +36,15 @@ namespace lui
 
 	game::Vectormath::Aos::Vector4* get_camera_inertia();
 
-	void lua_getfield_float(game::lua::lua_State* state, float& dest, const char* field);
-	void lua_getfield_uint(game::lua::lua_State* state, unsigned int& dest, const char* field);
-	void lua_getfield_bool(game::lua::lua_State* state, bool& dest, const char* field);
-	void lua_getfield_string(game::lua::lua_State* state, std::string& dest, const char* field);
+	bool lua_getfield_float(game::lua::lua_State* state, float& dest, const char* field);
+	bool lua_getfield_uint(game::lua::lua_State* state, unsigned int& dest, const char* field);
+	bool lua_getfield_bool(game::lua::lua_State* state, bool& dest, const char* field);
+	bool lua_getfield_string(game::lua::lua_State* state, std::string& dest, const char* field);
+	bool lua_getfield_string(game::lua::lua_State* state, const char*& dest, const char* field);
+
+	bool lua_gettable_origin(game::lua::lua_State* state, float(&origin)[3], const char* field);
+	bool lua_gettable_perspective(game::lua::lua_State* state, perspective_t& perspective, const char* field);
+	bool lua_gettable_color(game::lua::lua_State* state, color_t& color, const char* field);
 
 	void parse_animation_state(game::lua::lua_State* state, element_state_t& new_state);
 }

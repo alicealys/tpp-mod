@@ -101,72 +101,6 @@ namespace lui
 		return ui_image::get_class_entity_info();
 	}
 
-	int ui_image::l_create(game::fox::Lua* lua)
-	{
-		const auto dg_instance = game::fox::gr::dg::GetDgInstance();
-		if (dg_instance == nullptr)
-		{
-			game::lua::luaL_error(lua->state, "[LUI] cannot create UIImage instance, DgDx11 not initialized");
-			return 0;
-		}
-
-		auto element = ui_image::create();
-
-		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TTABLE)
-		{
-			element_state_t default_state{};
-
-			game::lua::lua_pushvalue(lua->state, 1);
-			const auto _0 = gsl::finally([&]
-			{
-				game_lua_pop(lua->state, 1);
-			});
-
-			parse_animation_state(lua->state, default_state);
-			element->register_animation_state("default", default_state);
-			element->animate_to_state("default");
-		}
-
-		game::fox::LuaPushEntity(lua->state, element.get());
-		return 1;
-	}
-
-	int ui_image::l_set_texture(game::fox::Lua* lua)
-	{
-		if (game::lua::lua_gettop(lua->state) < 2)
-		{
-			game::lua::luaL_error(lua->state, "SetTexture: Invalid Arguments - Usage: SetTexture(path|hash: string, (optional) type: integer)");
-			return 0;
-		}
-
-		const auto element = ::utils::fox::lua_check_entity<ui_image>(lua->state, 1);
-		const auto path = game::lua::lua_tolstring(lua->state, 2, nullptr);
-
-		if (path == nullptr)
-		{
-			game::lua::luaL_error(lua->state, "SetTexture: Invalid Arguments - Usage: SetTexture(path|hash: string, (optional) type: integer)");
-			return 0;
-		}
-
-		std::uint32_t type = texture_type_base;
-		if (game::lua::lua_gettop(lua->state) >= 3)
-		{
-			type = static_cast<std::uint32_t>(game::lua::lua_tonumber(lua->state, 2));
-		}
-
-		if (std::strstr(path, "0x") == path)
-		{
-			const auto hash = std::strtoull(path, nullptr, 16);
-			element->set_texture(hash, type);
-		}
-		else
-		{
-			element->set_texture(path, type);
-		}
-
-		return 0;
-	}
-
 	game::fox::EntityInfo* ui_image::get_class_entity_info()
 	{
 		return ::utils::fox::entity::register_base<ui_image>("LUI", "UIImage", [](game::fox::EntityInfo* entity_info)
@@ -187,6 +121,7 @@ namespace lui
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetMaskTexture", &ui_image::l_set_texture_type<texture_type_mask>);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetLayerTexture", &ui_image::l_set_texture_type<texture_type_layer>);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetScreenTexture", &ui_image::l_set_texture_type<texture_type_screen>);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetRandomUVShift", &ui_image::l_set_random_uv_shift);
 	}
 
 	void ui_image::draw_internal(const draw_info_t& draw_info) const
@@ -274,10 +209,28 @@ namespace lui
 		this->update_material();
 	}
 
+	void ui_image::set_texture(const char* path, const std::uint32_t type)
+	{
+		if (path == nullptr)
+		{
+			return;
+		}
+
+		if (std::strstr(path, "0x") == path)
+		{
+			const auto hash = std::strtoull(path, nullptr, 16);
+			this->set_texture(hash, type);
+		}
+		else
+		{
+			const auto hash = game::fox::fs::PathCodeImpl_::FromString(path);
+			this->set_texture(hash, type);
+		}
+	}
+
 	void ui_image::set_texture(const std::string& path, const std::uint32_t type)
 	{
-		const auto hash = game::fox::fs::PathCodeImpl_::FromString(path.data());
-		this->set_texture(hash, type);
+		this->set_texture(path.data(), type);
 	}
 
 	void ui_image::set_blend(const float blend, const std::uint32_t type)
@@ -392,5 +345,103 @@ namespace lui
 		image->create_material();
 		image->track();
 		return image;
+	}
+
+	int ui_image::l_create(game::fox::Lua* lua)
+	{
+		const auto dg_instance = game::fox::gr::dg::GetDgInstance();
+		if (dg_instance == nullptr)
+		{
+			game::lua::luaL_error(lua->state, "[LUI] cannot create UIImage instance, DgDx11 not initialized");
+			return 0;
+		}
+
+		auto element = ui_image::create();
+
+		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TTABLE)
+		{
+			element_state_t default_state{};
+
+			game::lua::lua_pushvalue(lua->state, 1);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(lua->state, 1);
+			});
+
+			parse_animation_state(lua->state, default_state);
+			element->register_animation_state("default", default_state);
+			element->animate_to_state("default");
+
+			const char* texture = nullptr;
+
+			if (lua_getfield_string(lua->state, texture, "texture"))
+			{
+				element->set_texture(texture);
+			}
+
+			if (lua_getfield_string(lua->state, texture, "baseTexture"))
+			{
+				element->set_texture(texture, texture_type_base);
+			}
+
+			if (lua_getfield_string(lua->state, texture, "maskTexture"))
+			{
+				element->set_texture(texture, texture_type_mask);
+			}
+
+			if (lua_getfield_string(lua->state, texture, "layerTexture"))
+			{
+				element->set_texture(texture, texture_type_layer);
+			}
+
+			if (lua_getfield_string(lua->state, texture, "screenTexture"))
+			{
+				element->set_texture(texture, texture_type_screen);
+			}
+		}
+
+		game::fox::LuaPushEntity(lua->state, element.get());
+		return 1;
+	}
+
+	int ui_image::l_set_texture(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2)
+		{
+			game::lua::luaL_error(lua->state, "SetTexture: Invalid Arguments - Usage: SetTexture(path|hash: string, (optional) type: integer)");
+			return 0;
+		}
+
+		const auto element = ::utils::fox::lua_check_entity<ui_image>(lua->state, 1);
+		const auto path = game::lua::lua_tolstring(lua->state, 2, nullptr);
+
+		if (path == nullptr)
+		{
+			game::lua::luaL_error(lua->state, "SetTexture: Invalid Arguments - Usage: SetTexture(path|hash: string, (optional) type: integer)");
+			return 0;
+		}
+
+		std::uint32_t type = texture_type_base;
+		if (game::lua::lua_gettop(lua->state) >= 3)
+		{
+			type = static_cast<std::uint32_t>(game::lua::lua_tonumber(lua->state, 2));
+		}
+
+		element->set_texture(path, type);
+		return 0;
+	}
+
+	int ui_image::l_set_random_uv_shift(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
+			game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			game::lua::luaL_error(lua->state, "SetRandomUVShift: Invalid Arguments - Usage: SetRandomUVShift(element: UIImage, enabled: boolean)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_image>(lua->state, 1);
+		element->randomize_shift_ = game::lua::lua_toboolean(lua->state, 2);
+		return 0;
 	}
 }

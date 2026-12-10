@@ -118,6 +118,8 @@ namespace lui
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetUnhideFlag", &ui_element::l_set_unhide_flag);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "UnsetUnhideFlag", &ui_element::l_unset_unhide_flag);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetUseCameraInertia", &ui_element::l_set_use_camera_inertia);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "GetMetadata", &ui_element::l_get_metadata);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetMetadata", &ui_element::l_set_metadata);
 	}
 
 	void ui_element::track()
@@ -1482,6 +1484,82 @@ namespace lui
 		}
 
 		element->dispatch_event(event);
+
+		return 0;
+	}
+
+	int ui_element::l_get_metadata(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 ||
+			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
+		{
+			game::lua::luaL_error(lua->state,
+				"GetMetdata: invalid number of arguments - usage GetMetdata(element: UIElement, key: string)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto key = game::lua::lua_tolstring(lua->state, 2, nullptr);
+		const auto entry = element->metadata.get_raw(key);
+
+		if (entry == nullptr)
+		{
+			game::lua::lua_pushnil(lua->state);
+			return 1;
+		}
+
+		switch (entry->get_type())
+		{
+		case object_value::VALUE_TYPE_BOOL:
+			game::lua::lua_pushboolean(lua->state, entry->as<bool>());
+			return 1;
+		case object_value::VALUE_TYPE_INTEGER:
+			game::lua::lua_pushinteger(lua->state, entry->as<std::int32_t>());
+			return 1;
+		case object_value::VALUE_TYPE_FLOAT:
+			game::lua::lua_pushnumber(lua->state, entry->as<float>());
+			return 1;
+		case object_value::VALUE_TYPE_STRING:
+		{
+			const auto& str = entry->as<std::string>();
+			game::lua::lua_pushlstring(lua->state, str.data(), static_cast<int>(str.size()));
+			return 1;
+		}
+		}
+
+		game::lua::lua_pushnil(lua->state);
+		return 1;
+	}
+
+	int ui_element::l_set_metadata(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 3 ||
+			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
+		{
+			game::lua::luaL_error(lua->state,
+				"SetMetadata: invalid number of arguments - usage SetMetadata(element: UIElement, key: string, value: int,string,float,bool)");
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto key = game::lua::lua_tolstring(lua->state, 2, nullptr);
+
+		switch (game::lua::lua_type(lua->state, 3))
+		{
+		case LUA_TNIL:
+			element->metadata.set(key, object_value());
+			return 0;
+		case LUA_TBOOLEAN:
+			element->metadata.set(key, game::lua::lua_toboolean(lua->state, 3));
+			return 0;
+		case object_value::VALUE_TYPE_INTEGER:
+			element->metadata.set(key, game::lua::lua_tointeger(lua->state, 3));
+			return 0;
+		case object_value::VALUE_TYPE_FLOAT:
+			element->metadata.set(key, static_cast<float>(game::lua::lua_tonumber(lua->state, 3)));
+			return 0;
+		case object_value::VALUE_TYPE_STRING:
+			element->metadata.set(key, game::lua::lua_tolstring(lua->state, 3, nullptr));
+			return 0;
+		}
 
 		return 0;
 	}
