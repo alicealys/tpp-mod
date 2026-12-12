@@ -219,8 +219,7 @@ namespace lui
 
 		void pre_load() override
 		{
-			lui_enabled = vars::register_bool("lui_enable", false, 
-				vars::var_flag_saved | vars::var_flag_latched, "enable LUI framework");
+			lui_enabled = vars::register_bool("lui_enable", true, vars::var_flag_latched, "enable LUI framework");
 		}
 
 		void start() override
