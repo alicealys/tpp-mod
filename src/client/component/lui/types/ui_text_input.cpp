@@ -524,7 +524,7 @@ namespace lui
 			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
 		{
-			game::lua::luaL_error(lua->state, "SetInput: Invalid Arguments - Usage: SetInput(element: UITextInput, text: string)");
+			game::lua::luaL_error(lua->state, "SetHintText: Invalid Arguments - Usage: SetHintText(element: UITextInput, text: string)");
 		}
 
 		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);

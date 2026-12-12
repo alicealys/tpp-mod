@@ -77,8 +77,11 @@ namespace utils::fox
 		}
 
 	private:
-		char __pad0[32]{};
-		game::fox::pfimpl pf{};
+		game::fox::impl::Handler* handler_;
+		void* a1_;
+		void* a2_;
+		void* a3_;
+		game::fox::pfimpl pf_{};
 
 	};
 

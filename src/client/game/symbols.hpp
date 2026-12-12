@@ -19,6 +19,7 @@ namespace game
 
 		WEAK symbol<void*(unsigned __int64, unsigned int)> KernelAllocAligned{0x140015FC0, 0x1400160A0, 0x0, 0x0};
 		WEAK symbol<void(void*, unsigned int)> FreeAnnotated{0x140015F90, 0x1400160F0, 0x0, 0x0};
+		WEAK symbol<void*(unsigned __int64, unsigned __int64, unsigned __int64)> BlockHeapAlloc{0x1400DCB50, 0x1400DDDA0, 0x0, 0x0};
 
 		WEAK symbol<QuarkSystemTable*()> GetQuarkSystemTable{0x140BFF050, 0x1408F4800, 0x0, 0x0};
 
@@ -26,11 +27,29 @@ namespace game
 
 		WEAK symbol<unsigned int(unsigned __int8**)> Utf8ToUtf32{0x140023910, 0x140023330, 0x0, 0x0};
 
-		WEAK symbol<__int64(const char*)> GetBinaryStringHandle{0x0, 0x14001D960, 0x0, 0x0};
+		WEAK symbol<void(lua::lua_State*, const void*)> LuaPushEntity{0x1400F76D0, 0x1400F91E0, 0x0, 0x0};
+		WEAK symbol<void(lua::lua_State*, const Vectormath::Aos::Vector3*)> LuaPushVector3{0x1400D7C60, 0x1400D8F80, 0x0, 0x0};
+		WEAK symbol<void(lua::lua_State*, const Vectormath::Aos::Vector4*)> LuaPushVector4{0x1400D7D50, 0x1400D9070, 0x0, 0x0};
+		WEAK symbol<void(lua::lua_State*, const Vectormath::Aos::Quat*)> LuaPushQuat{0x1400D7BA0, 0x1400D8EC0, 0x0, 0x0};
+		WEAK symbol<void(lua::lua_State*, const Vectormath::Aos::Matrix4*)> LuaPushMatrix3{0x1400D79E0, 0x1400D8D00, 0x0, 0x0};
+		WEAK symbol<void(lua::lua_State*, const Vectormath::Aos::Matrix4*)> LuaPushMatrix4{0x1400D7A90, 0x1400D8DB0, 0x0, 0x0};
+		WEAK symbol<void(lua::lua_State*, const Color*)> LuaPushColor{0x1400D8F20, 0x1400DA240, 0x0, 0x0};
 
-		WEAK symbol<void(lua::lua_State*, void*)> LuaPushEntity{0x1400F76D0, 0x1400F91E0, 0x0, 0x0};
+		WEAK symbol<bool(lua::lua_State*, int)> LuaIsEntity{0x1400F7600, 0x1400F9110, 0x0, 0x0};
+		WEAK symbol<bool(lua::lua_State*, int)> LuaIsVector3{0x1400D7480, 0x1400D87A0, 0x0, 0x0};
+		WEAK symbol<bool(lua::lua_State*, int)> LuaIsVector4{0x1400D7510, 0x1400D8830, 0x0, 0x0};
+		WEAK symbol<bool(lua::lua_State*, int)> LuaIsQuat{0x1400D73F0, 0x1400D8710, 0x0, 0x0};
+		WEAK symbol<bool(lua::lua_State*, int)> LuaIsMatrix3{0x0, 0x1400D85F0, 0x0, 0x0};
+		WEAK symbol<bool(lua::lua_State*, int)> LuaIsMatrix4{0x1400D7360, 0x1400D8680, 0x0, 0x0};
+		WEAK symbol<bool(lua::lua_State*, int)> LuaIsColor{0x1400D8E00, 0x1400DA120, 0x0, 0x0};
 
 		WEAK symbol<Entity*(lua::lua_State*, int)> LuaCheckEntity{0x1400F6510, 0x1400F8020, 0x0, 0x0};
+		WEAK symbol<Vectormath::Aos::Vector3*(Vectormath::Aos::Vector3*, lua::lua_State*, int)> LuaCheckVector3{0x1400D7030, 0x1400D8350, 0x0, 0x0};
+		WEAK symbol<Vectormath::Aos::Vector4*(Vectormath::Aos::Vector4*, lua::lua_State*, int)> LuaCheckVector4{0x1400D7100, 0x1400D8420, 0x0, 0x0};
+		WEAK symbol<Vectormath::Aos::Quat*(Vectormath::Aos::Quat*, lua::lua_State*, int)> LuaCheckQuat{0x1400D6F60, 0x1400D8280, 0x0, 0x0};
+		WEAK symbol<Vectormath::Aos::Matrix4*(Vectormath::Aos::Matrix4*, lua::lua_State*, int)> LuaCheckMatrix3{0x1400D6BC0, 0x1400D7EE0, 0x0, 0x0};
+		WEAK symbol<Vectormath::Aos::Matrix4*(Vectormath::Aos::Matrix4*, lua::lua_State*, int)> LuaCheckMatrix4{0x1400D6D30, 0x1400D8050, 0x0, 0x0};
+		WEAK symbol<Color*(Color*, lua::lua_State*, int)> LuaCheckColor{0x1400D8D30, 0x1400DA050, 0x0, 0x0};
 
 		namespace Array_
 		{
@@ -242,6 +261,16 @@ namespace game
 			namespace FontManager_
 			{
 				WEAK symbol<FontManager::FontGroup*(FontManager*, StringId, unsigned int)> GetFontGroup{0x141DD5750, 0x140E45720, 0x0, 0x0};
+			}
+			
+			namespace WindowDaemon_
+			{
+				WEAK symbol<WindowManager*()> GetWindowManager{0x141DEF6D0, 0x140E60AB0, 0x0, 0x0};
+			}
+
+			namespace ModelNodeText_
+			{
+				WEAK symbol<void(ModelNodeText*, int, void*)> ModelNodeText_{0x141DB2AA0, 0x140E23970, 0x0, 0x0};
 			}
 		}
 
@@ -582,7 +611,7 @@ namespace game
 		WEAK symbol<int(lua_State* s, int, int, int)> lua_pcall{0x141A116C0, 0x14146D4B0, 0x0, 0x0};
 
 		WEAK symbol<void(lua_State* L, int, const char*)> lua_getfield{0x141A111E0, 0x14146CFD0, 0x0, 0x0};
-		WEAK symbol<void(lua_State* L, int, const char*)> lua_setfield{0x140BF2F30, 0x14146DBF0, 0x0, 0x0};
+		WEAK symbol<void(lua_State* L, int, const char*)> lua_setfield{0x141A11E00, 0x14146DBF0, 0x0, 0x0};
 
 		WEAK symbol<void(lua_State* L, int)> lua_rawget{0x141A11AA0, 0x14146D890, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, int)> lua_rawset{0x141A11B20, 0x14146D910, 0x0, 0x0};
@@ -603,7 +632,8 @@ namespace game
 		WEAK symbol<bool(lua_State* L, int)> lua_toboolean{0x141A120C0, 0x14146DEC0, 0x0, 0x0};
 		WEAK symbol<int(lua_State* L, int)> lua_tointeger{0x141A12120, 0x14146DF20, 0x0, 0x0};
 		WEAK symbol<double(lua_State* L, int)> lua_tonumber{0x141A121F0, 0x14146DFF0, 0x0, 0x0};
-		WEAK symbol<const char*(lua_State* L, int idx, size_t* len)> lua_tolstring{0x141A12150, 0x14146DF50, 0x0, 0x0};
+		WEAK symbol<const char* (lua_State* L, int idx, size_t* len)> lua_tolstring{0x141A12150, 0x14146DF50, 0x0, 0x0};
+		WEAK symbol<void*(lua_State* L, int idx)> lua_touserdata{0x141A122C0, 0x14146E0C0, 0x0, 0x0};
 
 		WEAK symbol<void(lua_State* L)> lua_pushnil{0x141A11930, 0x14146D720, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, const char*)> lua_pushstring{0x141A11970, 0x14146D760, 0x0, 0x0};
@@ -612,6 +642,8 @@ namespace game
 		WEAK symbol<void(lua_State* L, int)> lua_pushinteger{0x141A11880, 0x14146D670, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, int)> lua_pushboolean{0x141A11750, 0x14146D540, 0x0, 0x0};
 		WEAK symbol<void(lua_State* L, int)> lua_pushvalue{0x141A119D0, 0x14146D7C0, 0x0, 0x0};
+		WEAK symbol<void(lua_State* L, void*)> lua_pushlightuserdata{0x141A118A0, 0x14146D690, 0x0, 0x0};
+		WEAK symbol<void(lua_State* L, void*, int)> lua_pushcclosure{0x141A11770, 0x14146D560, 0x0, 0x0};
 
 #define game_lua_pop(L,n) game::lua::lua_settop(L, -(n)-1)
 	}

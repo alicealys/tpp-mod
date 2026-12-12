@@ -10,6 +10,7 @@
 #include "scripting.hpp"
 
 #include "lui/main.hpp"
+#include "uix/main.hpp"
 
 #include <utils/io.hpp>
 #include <utils/hook.hpp>
@@ -616,6 +617,7 @@ namespace scripting
 			}
 
 			lui::bind_lua(lock->get_lua());
+			uix::bind_lua(lock->get_lua());
 		}
 
 		void lua_file_stream_callback_create_stub(void** stream, const char* path, game::fox::Buffer* buffer)

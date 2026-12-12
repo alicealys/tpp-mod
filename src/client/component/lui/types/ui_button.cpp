@@ -185,7 +185,7 @@ namespace lui
 				if (game::lua::lua_type(lua->state, -1) == LUA_TFUNCTION)
 				{
 					game::lua::lua_pushvalue(lua->state, -1);
-					utils::lua::lua_reference callback(lua->state);
+					utils::lua::reference callback(lua->state);
 
 					properties.callback = [state = lua->state, callback = std::move(callback)]()
 					{
@@ -257,7 +257,7 @@ namespace lui
 		const auto element = ::utils::fox::lua_check_entity<ui_button>(lua->state, 1);
 
 		game::lua::lua_pushvalue(lua->state, 2);
-		utils::lua::lua_reference callback(lua->state);
+		utils::lua::reference callback(lua->state);
 
 		element->callback_ = [state = lua->state, callback = std::move(callback)]()
 		{

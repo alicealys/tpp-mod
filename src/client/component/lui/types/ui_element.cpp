@@ -1326,7 +1326,7 @@ namespace lui
 		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
 
 		game::lua::lua_pushvalue(lua->state, 3);
-		utils::lua::lua_reference callback(lua->state);
+		utils::lua::reference callback(lua->state);
 
 		element->register_event_handler(name, [state = lua->state, callback = std::move(callback)](ui_element& element, const event_t& event)
 		{
