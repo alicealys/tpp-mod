@@ -18,6 +18,7 @@
 #include "types/ui_list.hpp"
 
 #include "component/renderer/utils.hpp"
+#include "component/mission.hpp"
 
 #include "../command.hpp"
 #include "../scheduler.hpp"
@@ -43,6 +44,7 @@ namespace lui
 
 			if (reload_requested)
 			{
+				console::info("[LUI] initializing\n");
 				modules::reload_ui(lock->get_lua());
 				reload_requested = false;
 			}
@@ -250,6 +252,11 @@ namespace lui
 
 			modules::initialize();
 			scheduler::loop(update_ui, scheduler::main);
+
+			mission::on_initialize([]
+			{
+				reload_requested = true;
+			});
 		}
 
 		void game_shutdown() override

@@ -4454,6 +4454,86 @@ namespace game
 					char indices[30];
 					char __pad3[5];
 				};
+
+				struct MotherBaseDeviceTopMenuTableImpl;
+				struct MotherBaseDeviceTopMenuTableImpl
+				{
+					struct vtable
+					{
+						void* (__fastcall* __destructor)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned int);
+						bool(__fastcall* IsVisibleItem)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						bool(__fastcall* IsActiveItem)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						bool(__fastcall* IsNextCloseItem)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						bool(__fastcall* IsStayMenuItem)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						unsigned char(__fastcall* GetParentItemId)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						unsigned char(__fastcall* GetNextCursorItemId)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						unsigned char(__fastcall* GetNoticeFlags)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						unsigned char(__fastcall* GetUnreadNumber)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						void* (__fastcall* __meth_09)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						unsigned char(__fastcall* GetHistoryNumber)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						unsigned int(__fastcall* GetItemNameCode)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						fox::StringId* (__fastcall* GetNameTextMessageId)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, fox::StringId*, unsigned char);
+						const char* (__fastcall* GetNameText)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						fox::StringId* (__fastcall* GetInfoTextMessageId)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, fox::StringId*, unsigned char);
+						const char* (__fastcall* GetInfoText)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						unsigned __int64(__fastcall* GetNextTrigger)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						bool(__fastcall* HasNextTrigger)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						void(__fastcall* SetVisibleItem)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char, bool);
+						void(__fastcall* SetActiveItem)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char, bool);
+						void(__fastcall* SetDeactiveItemForTutorialPG)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char, bool);
+						void(__fastcall* AddHistoryNumber)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						void(__fastcall* SetNextCursorItemId)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char, unsigned char);
+						void(__fastcall* SetNoticeFlags)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char, unsigned char);
+						void(__fastcall* ResetNoticeFlags)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char, unsigned char);
+						void(__fastcall* UpdateAllNoticeFlagsByChild)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						void (__fastcall* SetUnk)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						void (__fastcall* ResetUnk)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						bool (__fastcall* IsUnk)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						void(__fastcall* SetUnreadNumber)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char, unsigned char);
+						unsigned int(__fastcall* FindChildItemIds)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char, unsigned char*, unsigned int);
+						unsigned int(__fastcall* FindVisibleChildItemIds)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char, unsigned char*, unsigned int);
+						bool(__fastcall* HasChildItem)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						unsigned char(__fastcall* FindFirstMenuId)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						bool(__fastcall* IsVisibleItemRecursive)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						bool(__fastcall* IsActiveItemRecursive)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						bool(__fastcall* IsChanged)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						void(__fastcall* SetChanged)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						void(__fastcall* ResetChanged)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						unsigned char(__fastcall* FindItemIdFromName)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, const char*);
+						void(__fastcall* UpdateTableStatus)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						void* (__fastcall* __meth_041)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						bool(__fastcall* IsInvisibleForOmit)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						void* (__fastcall* __meth_043)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*);
+						void(__fastcall* SetSvarsFlag)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned int);
+						void(__fastcall* UnsetSvarsFlag)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned int);
+						bool(__fastcall* CheckSvarsFlag)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned int);
+						bool(__fastcall* IsVisibleItemForSmartDevice)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+						bool(__fastcall* IsActiveItemForSmartDevice)(tpp::ui::menu::impl::MotherBaseDeviceTopMenuTableImpl*, unsigned char);
+					};
+
+					struct MenuItem
+					{
+						unsigned char visibleFlags;
+						unsigned char parentId;
+						unsigned char cursorItemId;
+						unsigned char noticeFlags;
+						unsigned char unreadNumber;
+						char __pad0[3];
+						unsigned int history;
+						unsigned int nameCode;
+						fox::StringId nameTextMessageId;
+						fox::StringId id2;
+						fox::StringId triggerId;
+					};
+
+					vtable* __vftable;
+					MenuItem items[78];
+					unsigned char changed;
+					unsigned char flags2;
+					unsigned int statusFlags;
+					void* ptr1;
+					void* statusManager;
+				};
 			}
 
 			struct UiCommonDataManager
