@@ -109,7 +109,8 @@ namespace uix::model_node_text
 						return {};
 					}
 
-					return utils::string::utf16_to_utf8(metrics->string, metrics->str_len);
+					return utils::string::utf16_to_utf8(
+						std::wstring{metrics->string, static_cast<std::size_t>(metrics->str_len)});
 				}
 
 				packet = packet->next<game::fox::gr::Packet2D>();

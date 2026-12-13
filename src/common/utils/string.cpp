@@ -308,33 +308,37 @@ namespace utils::string
 		return c >= 32 && c <= 126;
 	}
 
-	std::string utf16_to_utf8(const wchar_t* text, const std::size_t size)
-	{
-		std::string str;
-		const auto len = WideCharToMultiByte(CP_UTF8, 0, text, static_cast<int>(size), nullptr, 0, 0, 0);
-		str.resize(len);
-		WideCharToMultiByte(CP_UTF8, 0, text, static_cast<int>(size), str.data(), static_cast<int>(str.size()), 0, 0);
-		return str;
-	}
-
-	std::wstring utf8_to_utf16(const char* text, const std::size_t size)
-	{
-		std::wstring wide_str;
-		const auto len = MultiByteToWideChar(CP_UTF8, 0, text, static_cast<int>(size), nullptr, 0);
-		wide_str.resize(len);
-		MultiByteToWideChar(CP_UTF8, 0, text, static_cast<int>(size), wide_str.data(), static_cast<int>(wide_str.size()));
-		return wide_str;
-	}
-
 	std::wstring utf8_to_utf16(const std::string& text, const std::size_t max_len)
 	{
-		const auto text_len = std::min(text.size(), max_len);
-		return utf8_to_utf16(text.data(), text_len);
+		const auto text_len = std::min(static_cast<std::int32_t>(text.size()), 
+			static_cast<std::int32_t>(max_len));
+		if (text_len <= 0)
+		{
+			return {};
+		}
+
+		std::wstring wide_str;
+		wide_str.resize(text_len, 0);
+
+		const auto result = MultiByteToWideChar(CP_UTF8, 0, text.data(), text_len,
+			wide_str.data(), static_cast<int>(wide_str.size()));
+
+		if (result <= 0)
+		{
+			return {};
+		}
+
+		wide_str.resize(result);
+		return wide_str;
 	}
 
 	std::string utf16_to_utf8(const std::wstring& text)
 	{
-		return utf16_to_utf8(text.data(), text.size());
+		std::string str;
+		const auto len = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, 0, 0);
+		str.resize(len);
+		WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), str.data(), static_cast<int>(str.size()), 0, 0);
+		return str;
 	}
 
 	std::string utf16_to_ascii(const std::wstring& text)
