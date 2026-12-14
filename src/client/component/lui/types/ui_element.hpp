@@ -60,7 +60,7 @@ namespace lui
 		rect_t rect;
 		perspective_t perspective;
 		float origin[3];
-		float rotation;
+		float rotation[3];
 	};
 
 	struct color_t
@@ -87,8 +87,9 @@ namespace lui
 		perspective_t perspective;
 		float alpha;
 		float origin[3];
-		float rotation;
+		float rotation[3];
 		renderer* renderer;
+		bool use_world_coords;
 	};
 
 	struct animation_state_t
@@ -156,6 +157,7 @@ namespace lui
 	{
 		bool display = true;
 		bool use_camera_inertia = false;
+		bool use_world_coords = false;
 		float camera_inertia_scale[3]{};
 		std::uint32_t hide_flags = 0u;
 		std::uint32_t unhide_flags = 0u;
@@ -304,9 +306,13 @@ namespace lui
 		static int l_set_unhide_flag(game::fox::Lua* lua);
 		static int l_unset_unhide_flag(game::fox::Lua* lua);
 		static int l_set_use_camera_inertia(game::fox::Lua* lua);
+		static int l_set_use_world_coords(game::fox::Lua* lua);
 
 		static int l_get_rect(game::fox::Lua* lua);
 		static int l_set_rect(game::fox::Lua* lua);
+
+		static int l_set_origin(game::fox::Lua* lua);
+		static int l_set_rotation(game::fox::Lua* lua);
 
 		static int l_register_event_handler(game::fox::Lua* lua);
 		static int l_dispatch_event(game::fox::Lua* lua);

@@ -29,9 +29,10 @@ namespace renderer
 
 	struct params_t
 	{
-		float rotation;
+		float rotation[3];
 		float origin[3];
 		float perspective[5];
+		bool world_draw;
 	};
 
 	unsigned short float_to_half(float value);
@@ -70,10 +71,14 @@ namespace renderer
 	void add_box(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y, float z, float width, float height);
 	void add_box2(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y, float width, float height, float* uv = nullptr);
 	void set_cull_mode(game::fox::gr::dg::plugins::Draw2DRenderer* instance, char cull_mode);
+	void set_depth_mode(game::fox::gr::dg::plugins::Draw2DRenderer* instance, char depth_mode);
 	void set_alpha(game::fox::gr::dg::plugins::Draw2DRenderer* instance, char alpha);
 	void set_cull_mode_alpha(game::fox::gr::dg::plugins::Draw2DRenderer* instance, char cull_mode, char alpha);
 	void set_cmd_31(game::fox::gr::dg::plugins::Draw2DRenderer* instance, unsigned char flags);
 	void set_rotation(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float angle);
+	void set_rotation(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y, float z);
 	void set_position(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y, float z);
 	void set_perspective(game::fox::gr::dg::plugins::Draw2DRenderer* instance, params_t* params);
+	void set_world_coords(game::fox::gr::dg::plugins::Draw2DRenderer* instance);
+	void set_screen_coords(game::fox::gr::dg::plugins::Draw2DRenderer* instance);
 }

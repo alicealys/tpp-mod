@@ -131,10 +131,13 @@ namespace lui
 		}
 
 		::renderer::params_t renderer_params{};
-		renderer_params.rotation = draw_info.rotation;
+		renderer_params.rotation[0] = draw_info.rotation[0];
+		renderer_params.rotation[1] = draw_info.rotation[1];
+		renderer_params.rotation[2] = draw_info.rotation[2];
 		renderer_params.origin[0] = draw_info.origin[0];
 		renderer_params.origin[1] = draw_info.origin[1];
 		renderer_params.origin[2] = draw_info.origin[2] + 1.f;
+		renderer_params.world_draw = draw_info.use_world_coords;
 		std::memcpy(&renderer_params.perspective, &draw_info.perspective, sizeof(renderer_params.perspective));
 
 		if (this->buffer_.empty() || this->buffer_[0] == 0)

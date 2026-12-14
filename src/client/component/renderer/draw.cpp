@@ -26,7 +26,18 @@ namespace renderer
 			if (params != nullptr)
 			{
 				set_position(instance, params->origin[0], params->origin[1], params->origin[2]);
-				set_rotation(instance, params->rotation);
+				set_rotation(instance, params->rotation[0]);
+			}
+
+			if (params != nullptr && params->world_draw)
+			{
+				set_world_coords(instance);
+				set_rotation(instance, params->rotation[0], params->rotation[1], params->rotation[2]);
+				set_depth_mode(instance, 1);
+			}
+			else
+			{
+				set_depth_mode(instance, 0);
 			}
 
 			set_perspective(instance, params);

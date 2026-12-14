@@ -462,6 +462,11 @@ namespace renderer
 		game::fox::gr::dg::plugins::Draw2DRenderer_::SetCullMode(instance, cull_mode);
 	}
 
+	void set_depth_mode(game::fox::gr::dg::plugins::Draw2DRenderer* instance, char depth_mode)
+	{
+		game::fox::gr::dg::plugins::Draw2DRenderer_::SetDepthMode(instance, depth_mode);
+	}
+
 	void set_alpha(game::fox::gr::dg::plugins::Draw2DRenderer* instance, char alpha)
 	{
 		game::fox::gr::dg::plugins::Draw2DRenderer_::SetAlpha(instance, alpha);
@@ -513,6 +518,33 @@ namespace renderer
 		game::fox::gr::dg::plugins::Draw2DRenderer_::Execute_Packet2DRotation(instance, &packet);
 	}
 
+	void set_rotation(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y, float z)
+	{
+		game::fox::gr::Packet2DRotation packet{};
+		packet.flags |= 8;
+
+		constexpr float deg_to_rad = std::numbers::pi_v<float> / 180.f;
+
+		const auto rx1 = (x * deg_to_rad) * 0.5f;
+		const auto ry1 = (y * deg_to_rad) * 0.5f;
+		const auto rz1 = (z * deg_to_rad) * 0.5f;
+
+		const auto cx1 = std::cosf(rx1);
+		const auto cy1 = std::cosf(ry1);
+		const auto cz1 = std::cosf(rz1);
+
+		const auto sx1 = std::sinf(rx1);
+		const auto sy1 = std::sinf(ry1);
+		const auto sz1 = std::sinf(rz1);
+
+		packet.quat[0] = sx1 * cy1 * cz1 - cx1 * sy1 * sz1;
+		packet.quat[1] = cx1 * sy1 * cz1 + sx1 * cy1 * sz1;
+		packet.quat[2] = cx1 * cy1 * sz1 - sx1 * sy1 * cz1;
+		packet.quat[3] = cx1 * cy1 * cz1 + sx1 * sy1 * sz1;
+
+		game::fox::gr::dg::plugins::Draw2DRenderer_::Execute_Packet2DRotation(instance, &packet);
+	}
+
 	void set_position(game::fox::gr::dg::plugins::Draw2DRenderer* instance, float x, float y, float z)
 	{
 		float v1[3]{};
@@ -531,6 +563,13 @@ namespace renderer
 		quat[1] = 0.f;
 		quat[2] = 0.f;
 		quat[3] = 0.f;
+
+		instance->viewVec2.values[0] = 1280.f;
+		instance->viewVec2.values[1] = 720.f;
+		instance->viewVec2.values[2] = 1.f;
+		instance->viewVec2.values[3] = 0.f;
+
+		game::fox::gr::dg::plugins::Draw2DRenderer_::UpdateViewMapping(instance);
 
 		set_matrix(instance, v1, v2, quat, 2);
 	}
@@ -557,6 +596,18 @@ namespace renderer
 		}
 
 		game::fox::gr::dg::plugins::Draw2DRenderer_::Execute_Packet2DPerspective(instance, &packet);
+	}
+
+	void set_world_coords(game::fox::gr::dg::plugins::Draw2DRenderer* instance)
+	{
+		game::fox::gr::Packet2DWorldCoords packet{};
+		game::fox::gr::dg::plugins::Draw2DRenderer_::Execute_Packet2DWorldCoords(instance, &packet);
+	}
+
+	void set_screen_coords(game::fox::gr::dg::plugins::Draw2DRenderer* instance)
+	{
+		game::fox::gr::Packet2DScreenCoords packet{};
+		game::fox::gr::dg::plugins::Draw2DRenderer_::Execute_Packet2DScreenCoords(instance, &packet);
 	}
 
 	wchar_t ascii_to_wchar(char c)

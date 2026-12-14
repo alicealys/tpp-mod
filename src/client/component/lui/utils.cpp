@@ -427,7 +427,12 @@ namespace lui
 		lua_getfield_float(state, new_state.position.rect.right, "right");
 		lua_getfield_float(state, new_state.width, "width");
 		lua_getfield_float(state, new_state.height, "height");
-		lua_getfield_float(state, new_state.position.rotation, "rotation");
+
+		if (!lua_getfield_float(state, new_state.position.rotation[0], "rotation"))
+		{
+			lua_gettable_origin(state, new_state.position.rotation, "rotation");
+		}
+
 		lua_getfield_uint(state, new_state.position.alignment, "alignment");
 		lua_getfield_uint(state, new_state.position.vertical_alignment, "verticalAlignment");
 

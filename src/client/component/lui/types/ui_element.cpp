@@ -118,6 +118,9 @@ namespace lui
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetUnhideFlag", &ui_element::l_set_unhide_flag);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "UnsetUnhideFlag", &ui_element::l_unset_unhide_flag);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetUseCameraInertia", &ui_element::l_set_use_camera_inertia);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetUseWorldCoords", &ui_element::l_set_use_world_coords);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetOrigin", &ui_element::l_set_origin);
+		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetRotation", &ui_element::l_set_rotation);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "GetMetadata", &ui_element::l_get_metadata);
 		game::fox::LuaEntityBase_::DefFunc(&lua_entity, "SetMetadata", &ui_element::l_set_metadata);
 	}
@@ -147,10 +150,13 @@ namespace lui
 		draw_info_t draw_info{};
 		draw_info.renderer = parent_draw_info.renderer;
 		draw_info.alpha = this->animation_state_.current_state.color.a * parent_draw_info.alpha;
-		draw_info.rotation = this->animation_state_.current_state.position.rotation + parent_draw_info.rotation;
+		draw_info.rotation[0] = this->animation_state_.current_state.position.rotation[0] + parent_draw_info.rotation[0];
+		draw_info.rotation[1] = this->animation_state_.current_state.position.rotation[1] + parent_draw_info.rotation[1];
+		draw_info.rotation[2] = this->animation_state_.current_state.position.rotation[2] + parent_draw_info.rotation[2];
 		draw_info.origin[0] = this->animation_state_.current_state.position.origin[0] + parent_draw_info.origin[0];
 		draw_info.origin[1] = this->animation_state_.current_state.position.origin[1] + parent_draw_info.origin[1];
 		draw_info.origin[2] = this->animation_state_.current_state.position.origin[2] + parent_draw_info.origin[2];
+		draw_info.use_world_coords = this->display_options_.use_world_coords || parent_draw_info.use_world_coords;
 
 		draw_info.perspective.params[0] = this->animation_state_.current_state.position.perspective.params[0] * parent_draw_info.perspective.params[0];
 		draw_info.perspective.params[1] = this->animation_state_.current_state.position.perspective.params[1] + parent_draw_info.perspective.params[1];
@@ -352,7 +358,9 @@ namespace lui
 		GET_SAMPLE(position.rect.left);
 		GET_SAMPLE(position.rect.right);
 		GET_SAMPLE(position.rect.bottom);
-		GET_SAMPLE(position.rotation);
+		GET_SAMPLE(position.rotation[0]);
+		GET_SAMPLE(position.rotation[1]);
+		GET_SAMPLE(position.rotation[2]);
 		GET_SAMPLE(position.perspective.params[0]);
 		GET_SAMPLE(position.perspective.params[1]);
 		GET_SAMPLE(position.perspective.params[2]);
@@ -1220,6 +1228,18 @@ namespace lui
 		return 0;
 	}
 
+	int ui_element::l_set_use_world_coords(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->display_options_.use_world_coords = game::lua::lua_toboolean(lua->state, 2);
+		return 0;
+	}
+
 	int ui_element::l_is_mouse_in(game::fox::Lua* lua)
 	{
 		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
@@ -1560,6 +1580,48 @@ namespace lui
 			element->metadata.set(key, game::lua::lua_tolstring(lua->state, 3, nullptr));
 			return 0;
 		}
+
+		return 0;
+	}
+
+	int ui_element::l_set_origin(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 4 ||
+			game::lua::lua_type(lua->state, 2) != LUA_TNUMBER ||
+			game::lua::lua_type(lua->state, 3) != LUA_TNUMBER ||
+			game::lua::lua_type(lua->state, 4) != LUA_TNUMBER)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->animation_state_.end_state.position.origin[0] = static_cast<float>(game::lua::lua_tonumber(lua->state, 2));
+		element->animation_state_.end_state.position.origin[1] = static_cast<float>(game::lua::lua_tonumber(lua->state, 3));
+		element->animation_state_.end_state.position.origin[2] = static_cast<float>(game::lua::lua_tonumber(lua->state, 4));
+		element->animation_state_.start_state.position.origin[0] = element->animation_state_.end_state.position.origin[0];
+		element->animation_state_.start_state.position.origin[1] = element->animation_state_.end_state.position.origin[1];
+		element->animation_state_.start_state.position.origin[2] = element->animation_state_.end_state.position.origin[2];
+
+		return 0;
+	}
+
+	int ui_element::l_set_rotation(game::fox::Lua* lua)
+	{
+		if (game::lua::lua_gettop(lua->state) < 4 ||
+			game::lua::lua_type(lua->state, 2) != LUA_TNUMBER ||
+			game::lua::lua_type(lua->state, 3) != LUA_TNUMBER ||
+			game::lua::lua_type(lua->state, 4) != LUA_TNUMBER)
+		{
+			return 0;
+		}
+
+		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		element->animation_state_.end_state.position.rotation[0] = static_cast<float>(game::lua::lua_tonumber(lua->state, 2));
+		element->animation_state_.end_state.position.rotation[1] = static_cast<float>(game::lua::lua_tonumber(lua->state, 3));
+		element->animation_state_.end_state.position.rotation[2] = static_cast<float>(game::lua::lua_tonumber(lua->state, 4));
+		element->animation_state_.start_state.position.rotation[0] = element->animation_state_.end_state.position.rotation[0];
+		element->animation_state_.start_state.position.rotation[1] = element->animation_state_.end_state.position.rotation[1];
+		element->animation_state_.start_state.position.rotation[2] = element->animation_state_.end_state.position.rotation[2];
 
 		return 0;
 	}
