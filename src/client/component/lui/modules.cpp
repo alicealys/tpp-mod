@@ -98,7 +98,7 @@ namespace lui::modules
 	void lui_module::stop()
 	{
 		this->root_.reset();
-		this->renderer_.reset();
+		this->renderer_->end();
 	}
 
 	ui_element_ptr& lui_module::get_root()
@@ -179,7 +179,13 @@ namespace lui::modules
 			{
 				module->stop();
 			}
+		});
+	}
 
+	void clear()
+	{
+		modules_container.access([&](std::vector<std::unique_ptr<lui_module>>& list)
+		{
 			list.clear();
 		});
 	}

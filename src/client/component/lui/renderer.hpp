@@ -96,6 +96,8 @@ namespace lui
 		renderer& operator=(renderer&&) = delete;
 
 		void initialize(const std::int32_t priority);
+		void end();
+
 		void draw(game::fox::gr::dg::plugins::Draw2DRenderer*);
 
 		static void draw_callback(::renderer::draw2d_t*, game::fox::gr::dg::plugins::Draw2DRenderer*);

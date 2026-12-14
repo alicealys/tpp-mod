@@ -47,6 +47,7 @@ namespace lui::modules
 	void run_frame(game::fox::Lua* lua);
 	void initialize();
 	void stop();
+	void clear();
 
 	extern ::utils::concurrency::container<std::vector<std::unique_ptr<lui_module>>> modules_container;
 

@@ -261,10 +261,18 @@ namespace lui
 		allocate_command_buffer(&this->draw_list_);
 	}
 
+	void renderer::end()
+	{
+		if (this->draw_instance_ != nullptr)
+		{
+			::renderer::unregister_draw(this->draw_instance_.get());
+		}
+	}
+
 	renderer::~renderer()
 	{
-		::renderer::unregister_draw(this->draw_instance_.get());
 		this->draw_instance_.reset();
+		free_command_buffer(&this->draw_list_);
 	}
 
 	void renderer::initialize(const std::int32_t priority)
