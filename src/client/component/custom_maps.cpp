@@ -492,6 +492,26 @@ namespace custom_maps
 			*result = 0;
 			return result;
 		}
+
+		bool validate_map_name(const std::string& name)
+		{
+			const auto is_safe_char = [](const unsigned char c)
+			{
+				return std::isalnum(c) || c == '_' || c == '-';
+			};
+
+			if (!std::all_of(name.begin(), name.end(), is_safe_char))
+			{
+				return false;
+			}
+
+			if (utils::nt::is_dos_device_name(name))
+			{
+				return false;
+			}
+
+			return true;
+		}
 	}
 
 	void on_lobby_create(game::mgo_match_t* match, game::steam_id lobby_id)
@@ -585,7 +605,7 @@ namespace custom_maps
 			const auto name = utils::steam::get_lobby_data<std::string>(lobby_id, "usermap_name", i, 32);
 			const auto hash = utils::steam::get_lobby_data<std::uint32_t>(lobby_id, "usermap_hash", i);
 
-			if (!mods::validate_file_name(name) || hash == 0u)
+			if (!validate_map_name(name) || hash == 0u)
 			{
 				continue;
 			}

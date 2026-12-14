@@ -642,14 +642,14 @@ namespace mods
 				return false;
 			}
 
-			if (!server_mod.starts_with("mods/") || server_mod.contains('.') || server_mod.contains("::"))
+			if (!validate_mod_folder(server_mod))
 			{
-				error = std::format("Invalid server mod value \"{}\"", server_mod);
+				error = std::format("Invalid server mod value (must be subfolder of mods/)", server_mod);
 				return false;
 			}
 
 			const auto num_files = utils::steam::get_lobby_data<std::int32_t>(lobby_id, "mod_file_num");
-			if (num_files < 0 || num_files > 8)
+			if (num_files < 0 || num_files > 16)
 			{
 				error = std::format("Server has too many mod files ({})", num_files);
 				return false;
@@ -667,23 +667,16 @@ namespace mods
 				const auto source_file_name = utils::steam::get_lobby_data<std::string>(lobby_id, "mod_file_name", i, 32);
 				const auto source_file_hash = utils::steam::get_lobby_data<std::uint32_t>(lobby_id, "mod_file_hash", i);
 
-				if (!validate_file_name(source_file_name) || source_file_hash == 0)
+				std::string ext;
+				if (!validate_file_name(source_file_name, ext) || source_file_hash == 0)
 				{
-					error = "Invalid mod filename";
+					error = "Invalid mod filename (must be [A-Za-z0-9_-])";
 					return false;
 				}
 
-				const auto dot_pos = source_file_name.find_last_of('.');
-				if (dot_pos == std::string::npos)
-				{
-					error = "Invalid mod filename";
-					return false;
-				}
-
-				const auto ext = source_file_name.substr(dot_pos);
 				if (!is_allowed_download_file_ext(ext))
 				{
-					error = "Invalid mod file type";
+					error = "Invalid mod file type (must be '.json' or '.dat')";
 					return false;
 				}
 
@@ -719,6 +712,24 @@ namespace mods
 			}
 		}
 
+		template <typename ...Args>
+		void set_popup_text(const std::string& fmt, Args&&... args)
+		{
+			const auto text = std::vformat(fmt, std::make_format_args(args...));
+			const auto inst = game::tpp::ui::hud::CommonDataManager_::GetInstance();
+			game::tpp::ui::hud::CommonDataManager_::SetPopupText(inst, text.data());
+		}
+
+		template <typename ...Args>
+		void error_popup(const std::string& fmt, Args&&... args)
+		{
+			scripting::script_exec(
+				"TppUiCommand.ErasePopup();"
+				"TppUiCommand.ShowPopup(\"mod_download_error_popup\");");
+
+			set_popup_text(fmt, std::forward<Args>(args)...);
+		}
+
 		void mod_download_check_update()
 		{
 			console::debug("[Mods] checking for download...\n");
@@ -740,18 +751,14 @@ namespace mods
 
 				scripting::script_exec(std::format(
 					"TppUiCommand.ErasePopup();"
-					"TppUiCommand.ShowPopup(\"mod_download_ask_popup\", Popup.TYPE_TWO_BUTTON);"
-					"TppUiCommand.SetPopupText(\"This server is running a mod, accept the download (url: {})?\")", base_url));
+					"TppUiCommand.ShowPopup(\"mod_download_ask_popup\", Popup.TYPE_TWO_BUTTON);"));
+				set_popup_text("This server is running a mod, accept the download (url: {})?", base_url);
 			}
 			else if (!error.empty())
 			{
 				mod_download_state.state = download_state_none;
 				abort_lobby_join(mod_download_state.target_lobby);
-
-				scripting::script_exec(std::format(
-					"TppUiCommand.ErasePopup();"
-					"TppUiCommand.ShowPopup(\"mod_download_error_popup\");"
-					"TppUiCommand.SetPopupText(\"ERROR: {}\")", error));
+				error_popup("ERROR: {}", error);
 			}
 			else if (new_fs_mod != var_fs_mod_path->current.get_string())
 			{
@@ -923,10 +930,7 @@ namespace mods
 				reset_mod_download();
 				break;
 			case download_state_error:
-				scripting::script_exec(std::format(
-					"TppUiCommand.ErasePopup();"
-					"TppUiCommand.ShowPopup(\"mod_download_error\");"
-					"TppUiCommand.SetPopupText(\"Failed to download mod: {}\");", get_download_error_text(mod_download_state.error)));
+				error_popup("Failed to download mod: {}", get_download_error_text(mod_download_state.error));
 				mod_download_state.state = download_state_none;
 				console::debug("[Mods] mod download error!\n");
 				abort_lobby_join(mod_download_state.target_lobby);
@@ -951,10 +955,12 @@ namespace mods
 				scripting::script_exec("TppUiCommand.StopMbDvcTerminal()");
 
 				const auto target = mod_download_state.target_lobby;
+				const auto current_lobby = matchmaking::get_lobby_id();
+				const auto needs_connect = target.bits != current_lobby.bits;
+
 				if (mod_download_state.mod_path.empty() && !current_mod.path.has_value())
 				{
-					const auto current_lobby = matchmaking::get_lobby_id();
-					if (target.bits != current_lobby.bits)
+					if (needs_connect)
 					{
 						scheduler::once([=]
 						{
@@ -976,10 +982,13 @@ namespace mods
 						mods::load(mod_download_state.mod_path, arg);
 					}
 
-					scheduler::once([post_load_cmd]
+					if (needs_connect)
 					{
-						command::execute(post_load_cmd);
-					}, scheduler::main, 3s);
+						scheduler::once([post_load_cmd]
+						{
+							command::execute(post_load_cmd);
+						}, scheduler::main, 3s);
+					}
 				}
 
 				reset_mod_download();
@@ -1108,6 +1117,13 @@ namespace mods
 			needs_download |= check_download_mod(lobby_id, new_fs_mod, error, base_url, mod_download_state.files, true);
 			needs_download |= custom_maps::check_download_map(lobby_id, error, base_url, mod_download_state.files, true);
 
+			if (!error.empty())
+			{
+				error_popup("ERROR: {}", error);
+				command::execute("disconnect");
+				return;
+			}
+
 			if (needs_download)
 			{
 				mod_download_state.state = download_state_check;
@@ -1134,6 +1150,13 @@ namespace mods
 		auto needs_download = false;
 		needs_download |= check_download_mod(lobby_id, new_fs_mod, error, base_url, mod_download_state.files, true);
 		needs_download |= custom_maps::check_download_map(lobby_id, error, base_url, mod_download_state.files, true);
+
+		if (!error.empty())
+		{
+			error_popup("ERROR: {}", error);
+			abort_lobby_join(lobby_id);
+			return;
+		}
 
 		if (!needs_download)
 		{
@@ -1175,8 +1198,8 @@ namespace mods
 
 			scripting::script_exec(std::format(
 				"TppUiCommand.ErasePopup();"
-				"TppUiCommand.ShowPopup(\"mod_download_ask_popup\", Popup.TYPE_TWO_BUTTON);"
-				"TppUiCommand.SetPopupText(\"This server is running a mod, accept the download (url: {})?\")", base_url));
+				"TppUiCommand.ShowPopup(\"mod_download_ask_popup\", Popup.TYPE_TWO_BUTTON);"));
+			set_popup_text("This server is running a mod, accept the download (url: {})?", base_url);
 
 			return true;
 		}
@@ -1184,12 +1207,7 @@ namespace mods
 		{
 			match->error1 = 30;
 			match->error2 = 0x8800000D;
-
-			scripting::script_exec(std::format(
-				"TppUiCommand.ErasePopup();"
-				"TppUiCommand.ShowPopup(\"mod_download_error_popup\");"
-				"TppUiCommand.SetPopupText(\"ERROR: {}\")", error));
-
+			error_popup("ERROR: {}", error);
 			return true;
 		}
 		else if (new_fs_mod != var_fs_mod_path->current.get_string())
@@ -1218,36 +1236,6 @@ namespace mods
 		}
 
 		return false;
-	}
-
-	bool validate_file_name(const std::string& name)
-	{
-		static const char* invalid_str[] =
-		{
-			"..",
-			":",
-			"\\",
-			"/",
-			"^",
-			"?",
-			"!",
-		};
-
-		if (name.empty())
-		{
-			return false;
-		}
-
-		for (auto i = 0; i < ARRAYSIZE(invalid_str); i++)
-		{
-			const auto pos = name.find(invalid_str[i]);
-			if (pos != std::string::npos)
-			{
-				return false;
-			}
-		}
-
-		return true;
 	}
 
 	game::fox::fs::MountPoint* add_packfile(const std::string& path, const std::uint64_t type, const std::uint32_t flags)
@@ -1386,19 +1374,79 @@ namespace mods
 		console::info("--------------------------\n");
 	}
 
-	bool is_allowed_download_file_ext(const std::string& ext)
+	bool is_allowed_download_file_ext(const std::string& extension)
 	{
-		if (ext == ".json")
+		if (extension == ".json")
 		{
 			return true;
 		}
 
-		if (ext == ".dat")
+		if (extension == ".dat")
 		{
 			return true;
 		}
 
 		return false;
+	}
+
+	bool validate_mod_folder(const std::string& name)
+	{
+		static const char top_folder[] = "mods/";
+		const auto pos = name.find(top_folder);
+		if (pos != 0)
+		{
+			return false;
+		}
+
+		const auto is_safe_char = [](const unsigned char c)
+		{
+			return std::isalnum(c) || c == '_' || c == '-';
+		};
+
+		const auto sub_folder = name.substr(ARRAYSIZE(top_folder) - 1);
+		if (!std::all_of(sub_folder.begin(), sub_folder.end(), is_safe_char))
+		{
+			return false;
+		}
+
+		if (utils::nt::is_dos_device_name(sub_folder))
+		{
+			return false;
+		}
+
+		return true;
+	}
+
+	bool validate_file_name(const std::string& name, std::string& extension)
+	{
+		const auto dot_pos = name.find_last_of('.');
+		if (dot_pos == std::string::npos || dot_pos == 0ull)
+		{
+			return false;
+		}
+
+		const auto is_safe_char = [](const unsigned char c)
+		{
+			return std::isalnum(c) || c == '_' || c == '-';
+		};
+
+		extension = name.substr(dot_pos);
+		if (extension.size() < 2)
+		{
+			return false;
+		}
+
+		if (!std::all_of(name.begin(), name.begin() + dot_pos, is_safe_char))
+		{
+			return false;
+		}
+
+		if (utils::nt::is_dos_device_name(name))
+		{
+			return false;
+		}
+
+		return true;
 	}
 
 	std::uint32_t get_file_hash(const std::string& file)

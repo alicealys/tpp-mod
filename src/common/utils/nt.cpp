@@ -353,4 +353,11 @@ namespace utils::nt
 		const auto path = std::format("{}/{}", dir, name);
 		return utils::nt::library::load(path);
 	}
+
+	bool is_dos_device_name(const std::string& name)
+	{
+		const auto name_w = string::convert(name);
+		const library ntdll("ntdll.dll");
+		return ntdll.invoke_pascal<ULONG>("RtlIsDosDeviceName_U", name_w.data()) != 0;
+	}
 }

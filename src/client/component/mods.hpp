@@ -25,7 +25,8 @@ namespace mods
 	void unload(const std::optional<std::string>& arg = {});
 
 	bool try_download_mod(game::mgo_match_t* match, const game::steam_id lobby_id);
-	bool validate_file_name(const std::string& name);
+	bool validate_mod_folder(const std::string& name);
+	bool validate_file_name(const std::string& name, std::string& extension);
 	bool is_allowed_download_file_ext(const std::string& ext);
 
 	void add_hash_job(const std::string& path, const std::function<void(const std::uint32_t)>& callback);

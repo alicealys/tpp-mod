@@ -324,7 +324,7 @@ namespace utils::lua
 #if __INTELLISENSE__
 		template <typename F>
 #else
-		template <typename F, auto = [] {} >
+		template <typename F, auto = []{}>
 #endif
 		void bind_function(const char* name, F&& func) const
 		{

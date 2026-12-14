@@ -490,6 +490,7 @@ namespace game
 					WEAK symbol<void(CommonDataManager*, const char*, int, int, int)> AnnounceLogView{0x140863C60, 0x1405E7280, 0x0, 0x0};
 					WEAK symbol<bool(CommonDataManager*)> IsEndLoadingTips{0x1408670B0, 0x1405EABD0, 0x0, 0x0};
 					WEAK symbol<void*(CommonDataManager*)> GetLmenuCommonData{0x141115580, 0x1405EA370, 0x0, 0x0};
+					WEAK symbol<void(CommonDataManager*, const char*)> SetPopupText{0x1408684F0, 0x1405ECB10, 0x0, 0x0};
 				}
 
 				namespace AnnounceLogViewer_

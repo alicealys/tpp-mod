@@ -119,4 +119,6 @@ namespace utils::nt
 	void relaunch_self(const std::string& extra_command_line = "", bool override_command_line = false);
 
 	utils::nt::library load_system_library(const std::string& name);
+
+	bool is_dos_device_name(const std::string& name);
 }

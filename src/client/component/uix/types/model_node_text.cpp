@@ -19,7 +19,6 @@ namespace uix::model_node_text
 		{
 			struct
 			{
-				bool is_set;
 				game::fox::Mutex mutex;
 				game::fox::ui::TextUnit text_unit;
 				std::string buffer;
@@ -62,7 +61,6 @@ namespace uix::model_node_text
 			const auto custom_node = reinterpret_cast<model_node_text_t*>(node);
 
 			utils::fox::scoped_spin_lock lock(custom_node->custom.mutex);
-			custom_node->custom.is_set = true;
 			custom_node->custom.buffer = text;
 			vtable->SetTextForModelNodeText(uix_utility, node, &custom_node->custom.text_unit, custom_node->custom.buffer.data(), false);
 		}
@@ -75,7 +73,6 @@ namespace uix::model_node_text
 			const auto custom_node = reinterpret_cast<model_node_text_t*>(node);
 
 			utils::fox::scoped_spin_lock lock(custom_node->custom.mutex);
-			custom_node->custom.is_set = true;
 			custom_node->custom.buffer = text;
 			vtable->SetScrollTextForModelNodeText(uix_utility, node, &custom_node->custom.text_unit, custom_node->custom.buffer.data(), false);
 		}
