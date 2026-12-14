@@ -912,7 +912,6 @@ namespace mods
 				mod_download_ask_popup_update();
 				break;
 			case download_state_ask_end:
-				mod_download_state.state = download_state_none;
 				abort_lobby_join(mod_download_state.target_lobby);
 				reset_mod_download();
 				break;
@@ -924,21 +923,17 @@ namespace mods
 				mod_download_progress_popup_update();
 				break;
 			case download_state_dl_cancel:
-				mod_download_state.result = false;
-				mod_download_state.state = download_state_end;
 				abort_lobby_join(mod_download_state.target_lobby);
 				reset_mod_download();
 				break;
 			case download_state_error:
 				error_popup("Failed to download mod: {}", get_download_error_text(mod_download_state.error));
-				mod_download_state.state = download_state_none;
-				console::debug("[Mods] mod download error!\n");
 				abort_lobby_join(mod_download_state.target_lobby);
 				reset_mod_download();
 				break;
 			case download_state_end:
 				scripting::script_exec("TppUiCommand.ErasePopup();");
-				mod_download_state.state = download_state_none;
+
 				const bool result = mod_download_state.result.load();
 				console::debug("[Mods] mod download result: %i\n", result);
 
@@ -1166,76 +1161,6 @@ namespace mods
 
 		mod_download_state.state = download_state_check;
 		mod_download_state.target_lobby = lobby_id;
-	}
-
-	bool try_download_mod(game::mgo_match_t* match, const game::steam_id lobby_id)
-	{
-		const auto self_id = matchmaking::get_current_steam_id();
-		if (match->error1 != 17 || match->lobby_owner.bits == self_id.bits)
-		{
-			return false;
-		}
-
-		custom_maps::sync_registered_maps(lobby_id);
-		reset_mod_download();
-
-		std::string new_fs_mod;
-		std::string error;
-		std::string base_url;
-
-		auto needs_download = false;
-		needs_download |= check_download_mod(lobby_id, new_fs_mod, error, base_url, mod_download_state.files, false);
-		needs_download |= custom_maps::check_download_map(lobby_id, error, base_url, mod_download_state.files, false);
-
-		if (needs_download)
-		{
-			match->error1 = 30;
-			match->error2 = 0x8800000D;
-
-			mod_download_state.target_lobby = lobby_id;
-			mod_download_state.mod_path = new_fs_mod;
-			mod_download_state.state = download_state_ask_begin;
-
-			scripting::script_exec(std::format(
-				"TppUiCommand.ErasePopup();"
-				"TppUiCommand.ShowPopup(\"mod_download_ask_popup\", Popup.TYPE_TWO_BUTTON);"));
-			set_popup_text("This server is running a mod, accept the download (url: {})?", base_url);
-
-			return true;
-		}
-		else if (!error.empty())
-		{
-			match->error1 = 30;
-			match->error2 = 0x8800000D;
-			error_popup("ERROR: {}", error);
-			return true;
-		}
-		else if (new_fs_mod != var_fs_mod_path->current.get_string())
-		{
-			match->error1 = 30;
-			match->error2 = 0x8800000D;
-
-			const auto post_load_cmd = std::format("connect_lobby {}", lobby_id.bits);
-			const auto arg = std::format("+{}", post_load_cmd);
-
-			if (new_fs_mod.empty())
-			{
-				mods::unload(arg);
-			}
-			else
-			{
-				mods::load(new_fs_mod, arg);
-			}
-
-			scheduler::once([=]
-			{
-				command::execute(post_load_cmd);
-			}, scheduler::main, 3s);
-
-			return true;
-		}
-
-		return false;
 	}
 
 	game::fox::fs::MountPoint* add_packfile(const std::string& path, const std::uint64_t type, const std::uint32_t flags)
@@ -1570,7 +1495,6 @@ namespace mods
 				return;
 			}
 
-			matchmaking::register_callback(matchmaking::event_join_lobby, try_download_mod);
 			matchmaking::register_callback(matchmaking::event_create_lobby, on_lobby_create);
 			matchmaking::register_callback(matchmaking::event_start_transition, on_start_transition);
 
