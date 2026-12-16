@@ -66,7 +66,7 @@ namespace lui
 			return;
 		}
 
-		if (child->parent_ == this)
+		if (child->parent_ == this->get_reference())
 		{
 			ui_element::remove_child(child);
 			this->update_list();

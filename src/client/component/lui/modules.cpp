@@ -43,7 +43,7 @@ namespace lui::modules
 		this->root_->register_animation_state("default", state);
 		this->root_->animate_to_state("default");
 	
-		push_entity(lua->state, this->root_.get());
+		push_entity(lua->state, this->root_.get(), false);
 		if (this->script_->call_func("OnStart", lua, 1, 0) == 0x84E89014)
 		{
 			console::error("[LUI] error starting module \"%s\"\n", this->path_.data());
@@ -52,7 +52,7 @@ namespace lui::modules
 
 	void lui_module::run_frame(game::fox::Lua* lua)
 	{
-		push_entity(lua->state, this->root_.get());
+		push_entity(lua->state, this->root_.get(), false);
 		if (this->script_->call_func("OnFrame", lua, 1, 0) == 0x84E89014)
 		{
 			console::error("[LUI] error updating module \"%s\"\n", this->path_.data());

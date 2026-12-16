@@ -195,6 +195,21 @@ namespace lui
 		UI_TIMER,
 	};
 
+	class ui_element_ref
+	{
+	public:
+		static ui_element_ref* create(ui_element*);
+
+		void remove_ref();
+		void add_ref();
+
+		ui_element* pointer;
+
+	private:
+		std::atomic_int32_t ref_count;
+
+	};
+
 	class ui_element : public utils::fox::entity
 	{
 		friend class ui_button;
@@ -271,6 +286,9 @@ namespace lui
 		ui_element_ptr get_first_descendant_by_id(const std::string& id);
 
 		ui_element_type_t get_type() const;
+		ui_element_ref* get_reference() const;
+
+		void set_parent(ui_element* parent);
 
 		static ui_element_ptr create();
 
@@ -354,7 +372,7 @@ namespace lui
 		std::string id_{};
 
 		std::list<ui_element_ptr> children_{};
-		ui_element* parent_{};
+		ui_element_ref* parent_{};
 
 		std::unordered_map<std::string, element_state_t> states_{};
 		std::unordered_map<std::string, event_handler_t> event_handlers_{};
@@ -365,6 +383,8 @@ namespace lui
 		input_state_t input_state_{};
 		rect_t client_rect_{};
 		display_options_t display_options_{};
+
+		ui_element_ref* reference_{};
 
 	};
 }

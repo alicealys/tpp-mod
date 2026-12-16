@@ -24,6 +24,39 @@ namespace lui
 		this->name = name;
 	}
 
+#ifdef DEBUG
+	auto total_elems = 0;
+	auto total_refs = 0;
+#endif
+
+	ui_element_ref* ui_element_ref::create(ui_element* element)
+	{
+#ifdef DEBUG
+		console::debug("+ create reference (%i)\n", ++total_refs);
+#endif
+
+		const auto ref = new ui_element_ref();
+		ref->pointer = element;
+		ref->ref_count = 1;
+		return ref;
+	}
+
+	void ui_element_ref::add_ref()
+	{
+		this->ref_count++;
+	}
+
+	void ui_element_ref::remove_ref()
+	{
+		if (--this->ref_count <= 0)
+		{
+#ifdef DEBUG
+			console::debug("- delete reference (%i)\n", --total_refs);
+#endif
+			delete this;
+		}
+	}
+
 	element_state_t::element_state_t()
 	{
 		this->position = {};
@@ -43,12 +76,9 @@ namespace lui
 		this->color.a = 1.f;
 	}
 
-#ifdef DEBUG
-	auto total_elems = 0;
-#endif
-
 	ui_element::ui_element()
 	{
+		this->reference_ = ui_element_ref::create(this);
 		this->id_ = "UIElement";
 		this->type_ = UI_ELEMENT;
 #ifdef DEBUG
@@ -61,8 +91,12 @@ namespace lui
 #ifdef DEBUG
 		console::debug("- delete ui element (%i, %s)\n", --total_elems, this->id_.data());
 #endif
-		this->parent_ = nullptr;
+		this->set_parent(nullptr);
 		this->children_.clear();
+
+		this->reference_->pointer = nullptr;
+		this->reference_->remove_ref();
+		this->reference_ = nullptr;
 	}
 
 	void ui_element::destroy()
@@ -197,18 +231,18 @@ namespace lui
 			return;
 		}
 
-		child->parent_ = this;
+		child->set_parent(this);
 		this->children_.emplace_back(child);
 	}
 
 	void ui_element::remove_child(ui_element_ptr child)
 	{
-		if (child.get() == this || child->parent_ != this)
+		if (child.get() == this || child->parent_ != this->reference_)
 		{
 			return;
 		}
 
-		child->parent_ = nullptr;
+		child->set_parent(nullptr);
 	}
 
 	void ui_element::remove_all_children()
@@ -229,7 +263,7 @@ namespace lui
 			}
 		}
 
-		this->parent_ = nullptr;
+		this->set_parent(nullptr);
 		this->event_handlers_.clear();
 		this->event_queue_.clear();
 		this->children_.clear();
@@ -820,7 +854,12 @@ namespace lui
 
 	ui_element_ptr ui_element::get_parent() const
 	{
-		return this->parent_;
+		if (this->parent_ == nullptr)
+		{
+			return nullptr;
+		}
+
+		return this->parent_->pointer;
 	}
 
 	void ui_element::set_id(const std::string& id)
@@ -877,6 +916,32 @@ namespace lui
 	ui_element_type_t ui_element::get_type() const
 	{
 		return this->type_;
+	}
+
+	ui_element_ref* ui_element::get_reference() const
+	{
+		return this->reference_;
+	}
+
+	void ui_element::set_parent(ui_element* parent)
+	{
+		const auto parent_ref = parent != nullptr ? parent->get_reference() : nullptr;
+		if (this->parent_ == parent_ref)
+		{
+			return;
+		}
+
+		if (parent_ref != nullptr)
+		{
+			parent_ref->add_ref();
+		}
+
+		if (this->parent_ != nullptr)
+		{
+			this->parent_->remove_ref();
+		}
+
+		this->parent_ = parent_ref;
 	}
 
 	ui_element_ptr ui_element::create()

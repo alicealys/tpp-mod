@@ -276,13 +276,13 @@ namespace utils::lua
 		return std::make_unique<utils::lua::lua_lock>();
 	}
 
-	usertype::usertype(game::lua::lua_State* state, const char* usertype_name)
+	usertype::usertype(game::lua::lua_State* state, const std::string& usertype_name)
 	{
 		const auto vtable = get_vtable();
 
 		this->name_ = usertype_name;
 
-		vtable->L_newmetatable(nullptr, state, usertype_name);
+		vtable->L_newmetatable(nullptr, state, usertype_name.data());
 		this->metatable_ = reference(state);
 
 		this->metatable_.push();
@@ -307,8 +307,8 @@ namespace utils::lua
 	{
 		const auto vtable = get_vtable();
 		const auto this_ = reinterpret_cast<usertype*>(vtable->touserdata(nullptr, state, lua_upvalueindex(1)));
-		const auto value = this_->check<void*>(1);
-		vtable->pushstring(nullptr, state, utils::string::va("%s: 0x%p", this_->name_, value));
+		const auto value = this_->check<void*>(state, 1);
+		vtable->pushstring(nullptr, state, utils::string::va("%s: 0x%p", this_->name_.data(), value));
 		return 1;
 	}
 

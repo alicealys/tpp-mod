@@ -105,32 +105,31 @@ namespace utils::lua
 	class usertype
 	{
 	public:
-		usertype(game::lua::lua_State* state, const char* usertype_name);
+		usertype(game::lua::lua_State* state, const std::string& usertype_name);
 
 		template <typename T>
-		T* new_(const T value)
+		T* new_(game::lua::lua_State* state, const T value)
 		{
 			const auto vtable = get_vtable();
-			const auto pointer = reinterpret_cast<T*>(vtable->newuserdata(nullptr, this->metatable_.get_lua_state(), sizeof(T)));
+			const auto pointer = reinterpret_cast<T*>(vtable->newuserdata(nullptr, state, sizeof(T)));
 			new (pointer) T(value);
 			this->metatable_.push();
-			vtable->setmetatable(nullptr, this->metatable_.get_lua_state(), -2);
+			vtable->setmetatable(nullptr, state, -2);
 			return pointer;
 		}
 
 		template <typename T>
-		T* check(int index)
+		T* check(game::lua::lua_State* state, int index)
 		{
-			return reinterpret_cast<T*>(get_vtable()->L_checkudata(nullptr, this->metatable_.get_lua_state(), index, this->name_));
+			return reinterpret_cast<T*>(get_vtable()->L_checkudata(nullptr, state, index, this->name_.data()));
 		}
 
 		void set_func(const char* func_name, game::lua::lua_CFunction func);
 
 		static int lua_tostring(game::lua::lua_State* state);
 
-		const char* name_{};
-
 	protected:
+		std::string name_{};
 		reference metatable_{};
 
 	};

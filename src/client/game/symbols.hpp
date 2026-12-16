@@ -26,7 +26,7 @@ namespace game
 		WEAK symbol<game::fox::StringId(const char*, size_t)> FoxStrHash32{0x1400234E0, 0x140022F00, 0x0, 0x0};
 
 		WEAK symbol<unsigned int(unsigned __int8**)> Utf8ToUtf32{0x140023910, 0x140023330, 0x0, 0x0};
-
+		
 		WEAK symbol<void(lua::lua_State*, const void*)> LuaPushEntity{0x1400F76D0, 0x1400F91E0, 0x0, 0x0};
 		WEAK symbol<void(lua::lua_State*, const Vectormath::Aos::Vector3*)> LuaPushVector3{0x1400D7C60, 0x1400D8F80, 0x0, 0x0};
 		WEAK symbol<void(lua::lua_State*, const Vectormath::Aos::Vector4*)> LuaPushVector4{0x1400D7D50, 0x1400D9070, 0x0, 0x0};
@@ -122,6 +122,11 @@ namespace game
 			WEAK symbol<void(LuaEntityBase*, Lua*, EntityInfo*)> LuaEntityBase_{0x1400F7990, 0x1400F94A0, 0x0, 0x0};
 			WEAK symbol<void(LuaEntityBase*, void*)> DefCreateFunc{0x1400F79C0, 0x1400F94D0, 0x0, 0x0};
 			WEAK symbol<void(LuaEntityBase*, const char*, void*)> DefFunc{0x1400F79D0, 0x1400F94E0, 0x0, 0x0};
+		}
+
+		namespace EntityAutoReleasePool_
+		{
+			WEAK symbol<void(Entity*)> Add{0x140084180, 0x140085620, 0x0, 0x0};
 		}
 
 		namespace Entity_

@@ -113,7 +113,8 @@ namespace lightuserdata
 			{
 				return lua_entity_index_func_hook.invoke<int>(state);
 			}
-
+			std::size_t len{};
+			const auto property_name = game::lua::lua_tolstring(state, 2, &len);
 			void* pointer{};
 			const auto class_info = class_info::lua_get(state, 1, pointer);
 			if (class_info == nullptr)
@@ -127,8 +128,7 @@ namespace lightuserdata
 				return 1;
 			}
 
-			std::size_t len{};
-			const auto property_name = game::lua::lua_tolstring(state, 2, &len);
+
 			const auto hash = game::fox::FoxStrHash32(property_name, len);
 			const auto property = class_info->find_property(hash.f.l);
 
