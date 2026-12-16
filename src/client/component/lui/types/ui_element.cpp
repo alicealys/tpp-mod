@@ -138,6 +138,11 @@ namespace lui
 
 	}
 
+	void ui_element::post_draw_internal(const draw_info_t& draw_info) const
+	{
+
+	}
+
 	void ui_element::draw(const draw_info_t& parent_draw_info)
 	{
 		this->delete_removed_children();
@@ -191,6 +196,8 @@ namespace lui
 		{
 			child->draw(draw_info);
 		}
+
+		this->post_draw_internal(draw_info);
 	}
 
 	void ui_element::add_child(ui_element_ptr child)

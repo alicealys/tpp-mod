@@ -72,6 +72,17 @@ namespace lui
 						cmd->flags, cmd->display_width, &cmd->params);
 					break;
 				}
+				case CMD_ADD_STENCIL:
+				{
+					::renderer::add_stencil(instance, base_cmd->x, base_cmd->y, base_cmd->width, base_cmd->height);
+					break;
+				}
+
+				case CMD_REMOVE_STENCIL:
+				{
+					::renderer::remove_stencil(instance);
+					break;
+				}
 				}
 
 				++i;
@@ -254,6 +265,36 @@ namespace lui
 		{
 			std::memcpy(cmd->outline_color, outline_color, sizeof(float[4]));
 		}
+	}
+
+	void renderer::add_stencil(float x, float y, float width, float height)
+	{
+		std::lock_guard _0(this->draw_list_.mutex);
+
+		auto cmd = allocate_draw_command<draw_command>(&this->draw_list_);
+		if (cmd == nullptr)
+		{
+			return;
+		}
+
+		cmd->type = CMD_ADD_STENCIL;
+		cmd->x = x;
+		cmd->y = y;
+		cmd->width = width;
+		cmd->height = height;
+	}
+
+	void renderer::remove_stencil()
+	{
+		std::lock_guard _0(this->draw_list_.mutex);
+
+		auto cmd = allocate_draw_command<draw_command>(&this->draw_list_);
+		if (cmd == nullptr)
+		{
+			return;
+		}
+
+		cmd->type = CMD_REMOVE_STENCIL;
 	}
 
 	renderer::renderer()

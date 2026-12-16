@@ -15,6 +15,8 @@ namespace lui
 		CMD_DRAW_TEXT_CURSOR = 3,
 		CMD_DRAW_WTEXT = 4,
 		CMD_DRAW_WTEXT_CURSOR = 5,
+		CMD_ADD_STENCIL = 6,
+		CMD_REMOVE_STENCIL = 7,
 	};
 
 	struct draw_command
@@ -115,6 +117,9 @@ namespace lui
 
 		void add_draw_text_with_cursor(const wchar_t* text, const std::size_t len, float height, float x, float y, float* color, float* outline_color,
 			unsigned int flags, float display_width, int cursor, ::renderer::params_t* params);
+
+		void add_stencil(float x, float y, float width, float height);
+		void remove_stencil();
 
 	private:
 		std::unique_ptr<::renderer::draw2d_t> draw_instance_;

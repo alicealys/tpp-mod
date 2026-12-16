@@ -198,6 +198,7 @@ namespace lui
 		UI_LIST,
 		UI_MENU,
 		UI_TIMER,
+		UI_STENCIL,
 	};
 
 	using ui_element_ref = utils::weak_reference<ui_element>;
@@ -211,6 +212,7 @@ namespace lui
 		friend class ui_menu;
 		friend class ui_text;
 		friend class ui_timer;
+		friend class ui_stencil;
 	public:
 		ui_element();
 		~ui_element();
@@ -350,6 +352,8 @@ namespace lui
 		void animate_to_state_internal(const element_state_t& state, const std::int32_t duration, const std::uint32_t mode);
 
 		virtual void draw_internal(const draw_info_t& inherit) const;
+		virtual void post_draw_internal(const draw_info_t& inherit) const;
+
 		void calculate_rect(const rect_t& parent_rect, rect_t& rect) const;
 		bool set_camera_inertia_translation(rect_t& rect);
 		void delete_removed_children();

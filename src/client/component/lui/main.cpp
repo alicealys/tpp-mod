@@ -16,6 +16,7 @@
 #include "types/ui_timer.hpp"
 #include "types/ui_text_input.hpp"
 #include "types/ui_list.hpp"
+#include "types/ui_stencil.hpp"
 
 #include "component/renderer/utils.hpp"
 #include "component/mission.hpp"
@@ -214,6 +215,7 @@ namespace lui
 		ui_timer::export_scripts(lua);
 		ui_text_input::export_scripts(lua);
 		ui_list::export_scripts(lua);
+		ui_stencil::export_scripts(lua);
 
 		const auto bind = utils::lua::bind(lua->state, "LUI");
 
