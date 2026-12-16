@@ -1,9 +1,14 @@
 #pragma once
 
 #include "game/game.hpp"
-#include "object.hpp"
+
 #include "../renderer.hpp"
+
+#include "object.hpp"
+
 #include "utils/entity.hpp"
+#include "utils/lua.hpp"
+#include "utils/weak_reference.hpp"
 
 namespace lui
 {
@@ -195,20 +200,7 @@ namespace lui
 		UI_TIMER,
 	};
 
-	class ui_element_ref
-	{
-	public:
-		static ui_element_ref* create(ui_element*);
-
-		void remove_ref();
-		void add_ref();
-
-		ui_element* pointer;
-
-	private:
-		std::atomic_int32_t ref_count;
-
-	};
+	using ui_element_ref = utils::weak_reference<ui_element>;
 
 	class ui_element : public utils::fox::entity
 	{
@@ -286,13 +278,15 @@ namespace lui
 		ui_element_ptr get_first_descendant_by_id(const std::string& id);
 
 		ui_element_type_t get_type() const;
-		ui_element_ref* get_reference() const;
+		ui_element_ref get_reference() const;
 
 		void set_parent(ui_element* parent);
+		void create_lua_table(game::lua::lua_State* state);
 
 		static ui_element_ptr create();
 
 		object metadata{};
+		std::optional<utils::lua::table> lua_table;
 
 		static int l_create(game::fox::Lua* lua);
 
@@ -372,7 +366,6 @@ namespace lui
 		std::string id_{};
 
 		std::list<ui_element_ptr> children_{};
-		ui_element_ref* parent_{};
 
 		std::unordered_map<std::string, element_state_t> states_{};
 		std::unordered_map<std::string, event_handler_t> event_handlers_{};
@@ -384,7 +377,8 @@ namespace lui
 		rect_t client_rect_{};
 		display_options_t display_options_{};
 
-		ui_element_ref* reference_{};
+		ui_element_ref reference_{};
+		ui_element_ref parent_{};
 
 	};
 }

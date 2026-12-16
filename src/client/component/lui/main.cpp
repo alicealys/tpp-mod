@@ -49,11 +49,10 @@ namespace lui
 
 		int entity_reference_gc(game::lua::lua_State* state)
 		{
-			const auto entity = entity_reference_type->check<ui_element_ref*>(state, 1);
-			if (entity != nullptr && *entity != nullptr)
+			const auto reference = entity_reference_type->check<ui_element_ref>(state, 1);
+			if (reference != nullptr)
 			{
-				(*entity)->remove_ref();
-				*entity = nullptr;
+				reference->~weak_reference();
 			}
 
 			return 0;
@@ -61,14 +60,14 @@ namespace lui
 
 		int entity_reference_tostring(game::lua::lua_State* state)
 		{
-			const auto entity = entity_reference_type->check<ui_element_ref*>(state, 1);
-			if (entity == nullptr || *entity == nullptr)
+			const auto reference = entity_reference_type->check<ui_element_ref>(state, 1);
+			if (reference == nullptr)
 			{
 				game::lua::lua_pushlightuserdata(state, nullptr);
 			}
 			else
 			{
-				game::lua::lua_pushlightuserdata(state, (*entity)->pointer);
+				game::lua::lua_pushlightuserdata(state, reference->get());
 			}
 
 			utils::lua::get_vtable()->replace(nullptr, state, 1);
@@ -77,28 +76,56 @@ namespace lui
 
 		int entity_reference_index(game::lua::lua_State* state)
 		{
-			const auto entity = entity_reference_type->check<ui_element_ref*>(state, 1);
-			if (entity == nullptr || *entity == nullptr || (*entity)->pointer == nullptr)
+			const auto reference = entity_reference_type->check<ui_element_ref>(state, 1);
+			if (reference == nullptr || reference->get() == nullptr)
 			{
 				game::lua::lua_pushnil(state);
 				return 1;
 			}
 
-			game::lua::lua_pushlightuserdata(state, (*entity)->pointer);
-			utils::lua::get_vtable()->replace(nullptr, state, 1);
-			game::lua::lua_settop(state, 2);
+			const auto element = reference->get();
 
-			return game::fox::LuaEntityIndexFunc(state);
+			game::lua::lua_pushvalue(state, 2);
+			game::lua::lua_pushlightuserdata(state, element);
+			utils::lua::get_vtable()->replace(nullptr, state, 1);
+
+			const auto result = game::fox::LuaEntityIndexFunc(state);
+			if ((result > 0 && game::lua::lua_type(state, -1) != LUA_TNIL) || !element->lua_table.has_value())
+			{
+				return result;
+			}
+
+			element->lua_table->push();
+			game::lua::lua_pushvalue(state, 3);
+			utils::lua::get_vtable()->gettable(nullptr, state, -2);
+			utils::lua::get_vtable()->replace(nullptr, state, -2);
+
+			return 1;
 		}
 
 		int entity_reference_new_index(game::lua::lua_State* state)
 		{
-			const auto entity = entity_reference_type->check<ui_element_ref>(state, 1);
-			if (entity == nullptr || entity->pointer == nullptr)
+			const auto reference = entity_reference_type->check<ui_element_ref>(state, 1);
+			if (reference == nullptr || reference->get() == nullptr)
 			{
-				game::lua::lua_pushnil(state);
 				return 0;
 			}
+
+			const auto element = reference->get();
+			if (!element->lua_table.has_value())
+			{
+				element->create_lua_table(state);
+			}
+
+			element->lua_table->push();
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(state, 1);
+			});
+
+			game::lua::lua_pushvalue(state, 2);
+			game::lua::lua_pushvalue(state, 3);
+			utils::lua::get_vtable()->settable(nullptr, state, -3);
 
 			return 0;
 		}
@@ -164,9 +191,7 @@ namespace lui
 			game::fox::EntityAutoReleasePool_::Add(reinterpret_cast<game::fox::Entity*>(element));
 		}
 
-		const auto reference = element->get_reference();
-		reference->add_ref();
-		entity_reference_type->new_<ui_element_ref*>(state, reference);
+		entity_reference_type->new_<ui_element_ref>(state, element->get_reference());
 	}
 
 	void bind_lua(game::fox::Lua* lua)
@@ -180,6 +205,7 @@ namespace lui
 		entity_reference_type->set_func("__gc", entity_reference_gc);
 		entity_reference_type->set_func("__tostring", entity_reference_tostring);
 		entity_reference_type->set_func("__index", entity_reference_index);
+		entity_reference_type->set_func("__newindex", entity_reference_new_index);
 
 		ui_element::export_scripts(lua);
 		ui_image::export_scripts(lua);

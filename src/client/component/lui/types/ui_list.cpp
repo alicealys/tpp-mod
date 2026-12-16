@@ -116,6 +116,7 @@ namespace lui
 	int ui_list::l_create(game::fox::Lua* lua)
 	{
 		const auto element = ui_list_ptr::create();
+		element->create_lua_table(lua->state);
 		element->spacing_ = 1.f;
 
 		if (game::lua::lua_gettop(lua->state) >= 1 && game::lua::lua_type(lua->state, 1) == LUA_TTABLE)

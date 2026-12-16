@@ -108,7 +108,7 @@ namespace utils::lua
 		usertype(game::lua::lua_State* state, const std::string& usertype_name);
 
 		template <typename T>
-		T* new_(game::lua::lua_State* state, const T value)
+		T* new_(game::lua::lua_State* state, const T& value)
 		{
 			const auto vtable = get_vtable();
 			const auto pointer = reinterpret_cast<T*>(vtable->newuserdata(nullptr, state, sizeof(T)));
@@ -286,6 +286,7 @@ namespace utils::lua
 	class table : public value
 	{
 	public:
+		table() = default;
 		table(game::lua::lua_State* state, int index);
 		static table create(game::lua::lua_State* state);
 

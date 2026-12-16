@@ -26,36 +26,7 @@ namespace lui
 
 #ifdef DEBUG
 	auto total_elems = 0;
-	auto total_refs = 0;
 #endif
-
-	ui_element_ref* ui_element_ref::create(ui_element* element)
-	{
-#ifdef DEBUG
-		console::debug("+ create reference (%i)\n", ++total_refs);
-#endif
-
-		const auto ref = new ui_element_ref();
-		ref->pointer = element;
-		ref->ref_count = 1;
-		return ref;
-	}
-
-	void ui_element_ref::add_ref()
-	{
-		this->ref_count++;
-	}
-
-	void ui_element_ref::remove_ref()
-	{
-		if (--this->ref_count <= 0)
-		{
-#ifdef DEBUG
-			console::debug("- delete reference (%i)\n", --total_refs);
-#endif
-			delete this;
-		}
-	}
 
 	element_state_t::element_state_t()
 	{
@@ -78,7 +49,7 @@ namespace lui
 
 	ui_element::ui_element()
 	{
-		this->reference_ = ui_element_ref::create(this);
+		this->reference_ = std::move(ui_element_ref::create(this));
 		this->id_ = "UIElement";
 		this->type_ = UI_ELEMENT;
 #ifdef DEBUG
@@ -93,10 +64,8 @@ namespace lui
 #endif
 		this->set_parent(nullptr);
 		this->children_.clear();
-
-		this->reference_->pointer = nullptr;
-		this->reference_->remove_ref();
-		this->reference_ = nullptr;
+		this->reference_.clear_pointer();
+		this->lua_table.reset();
 	}
 
 	void ui_element::destroy()
@@ -859,7 +828,7 @@ namespace lui
 			return nullptr;
 		}
 
-		return this->parent_->pointer;
+		return this->parent_.get();
 	}
 
 	void ui_element::set_id(const std::string& id)
@@ -918,30 +887,26 @@ namespace lui
 		return this->type_;
 	}
 
-	ui_element_ref* ui_element::get_reference() const
+	ui_element_ref ui_element::get_reference() const
 	{
 		return this->reference_;
 	}
 
 	void ui_element::set_parent(ui_element* parent)
 	{
-		const auto parent_ref = parent != nullptr ? parent->get_reference() : nullptr;
-		if (this->parent_ == parent_ref)
+		if (parent == nullptr)
 		{
-			return;
+			this->parent_.reset();
 		}
-
-		if (parent_ref != nullptr)
+		else
 		{
-			parent_ref->add_ref();
+			this->parent_ = parent->reference_;
 		}
+	}
 
-		if (this->parent_ != nullptr)
-		{
-			this->parent_->remove_ref();
-		}
-
-		this->parent_ = parent_ref;
+	void ui_element::create_lua_table(game::lua::lua_State* state)
+	{
+		this->lua_table.emplace(std::move(utils::lua::table::create(state)));
 	}
 
 	ui_element_ptr ui_element::create()

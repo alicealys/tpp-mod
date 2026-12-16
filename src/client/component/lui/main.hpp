@@ -14,14 +14,14 @@ namespace lui
 	template <typename T>
 	T* check_entity(game::lua::lua_State* state, int index)
 	{
-		const auto entity_ref = entity_reference_type->check<ui_element_ref*>(state, index);
-		if (entity_ref == nullptr || (*entity_ref) == nullptr || (*entity_ref)->pointer == nullptr)
+		const auto reference = entity_reference_type->check<ui_element_ref>(state, index);
+		if (reference == nullptr || reference->get() == nullptr)
 		{
 			utils::lua::get_vtable()->L_typerror(nullptr, state, index, T::get_class_entity_info()->entityName.data->buffer);
 			return nullptr;
 		}
 
-		const auto instance = (*entity_ref)->pointer;
+		const auto instance = reference->get();
 		if (!instance->is_kind_of<T>())
 		{
 			const auto info = instance->get_entity_info();
