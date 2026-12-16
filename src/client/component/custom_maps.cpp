@@ -769,6 +769,41 @@ namespace custom_maps
 		return current_location_lang_id;
 	}
 
+	void cmd_map(const command::params& params)
+	{
+		if (params.size() < 2)
+		{
+			return;
+		}
+
+		const auto name = params.get(1);
+		auto location_id = std::atoi(name.data());
+
+		if (location_id == 0)
+		{
+			location_id = map_cmd_location_code;
+			const auto location_pack = format_location_package(name);
+			register_builtin_map(map_cmd_id, map_cmd_location_code, name, location_pack);
+		}
+
+		auto ruleset_id = 2;
+		if (params.size() >= 3)
+		{
+			ruleset_id = params.get_int(2);
+		}
+
+		const auto script = std::format(
+			"vars.locationCode={};"
+			"vars.memberMin=0;"
+			"vars.missionCode=6;"
+			"vars.rulesetId={};"
+			"vars.briefingTime=0;"
+			"Mission.LoadLocation({{force=true}});"
+			"Mission.LoadMission({{force=true}});", location_id, ruleset_id);
+
+		scripting::script_exec(script);
+	}
+
 	class component final : public component_interface
 	{
 	public:
@@ -789,41 +824,6 @@ namespace custom_maps
 			utils::hook::jump(SELECT_VALUE_LANG(0x1408A2149, 0x0), utils::hook::assemble(map_id_to_location_code_stub), true);
 
 			load_global_location_parameter_hook.create(SELECT_VALUE_LANG(0x1406D4B60, 0x0), load_global_location_parameter_stub);
-
-			command::add("map", [](const command::params& params)
-			{
-				if (params.size() < 2)
-				{
-					return;
-				}
-
-				const auto name = params.get(1);
-				auto location_id = std::atoi(name.data());
-
-				if (location_id == 0)
-				{
-					location_id = map_cmd_location_code;
-					const auto location_pack = format_location_package(name);
-					register_builtin_map(map_cmd_id, map_cmd_location_code, name, location_pack);
-				}
-
-				auto ruleset_id = 2;
-				if (params.size() >= 3)
-				{
-					ruleset_id = params.get_int(2);
-				}
-
-				const auto script = std::format(
-					"vars.locationCode={};"
-					"vars.memberMin=0;"
-					"vars.missionCode=6;"
-					"vars.rulesetId={};"
-					"vars.briefingTime=0;"
-					"Mission.LoadLocation({{force=true}});"
-					"Mission.LoadMission({{force=true}});", location_id, ruleset_id);
-
-				scripting::script_exec(script);
-			});
 		}
 
 		void start() override

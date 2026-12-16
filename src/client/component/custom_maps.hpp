@@ -19,4 +19,6 @@ namespace custom_maps
 	std::uint8_t get_map_id(const std::string& name);
 	std::string get_map_name(const std::uint8_t index);
 	std::uint8_t get_map_count();
+
+	void cmd_map(const command::params& params);
 }

@@ -7,6 +7,7 @@
 #include "custom_maps.hpp"
 #include "console.hpp"
 #include "matchmaking.hpp"
+#include "session.hpp"
 
 #include "text_chat/defs.hpp"
 #include "text_chat/ui.hpp"
@@ -26,6 +27,7 @@ namespace map_rotation
 
 		std::vector<game::match_slot_t> map_rotation;
 		std::size_t rotation_index = 0;
+		utils::concurrency::container<std::optional<game::match_slot_t>> next_slot_override;
 
 		std::vector<slot_field_t> match_slot_fields =
 		{
@@ -51,12 +53,21 @@ namespace map_rotation
 		utils::hook::detour next_map_hook;
 		int next_map_stub(game::mgo_match_t* match, int a2)
 		{
+			const auto next_index = (match->match_rules.pl_current_match + 1) % match->match_rules.pl_match_num;
+			next_slot_override.access([&](std::optional<game::match_slot_t>& override_slot)
+			{
+				if (override_slot.has_value())
+				{
+					std::memcpy(&match->match_rules.slots[next_index], &override_slot.value(), sizeof(game::match_slot_t));
+					override_slot.reset();
+				}
+			});
+
 			if (map_rotation.empty() || map_rotation.size() <= 5)
 			{
 				return next_map_hook.invoke<int>(match, a2);
 			}
 
-			const auto next_index = (match->match_rules.pl_current_match + 1) % 5;
 			console::debug("[map rotation] next_index: %i\n", next_index);
 			if (next_index != 0)
 			{
@@ -70,7 +81,6 @@ namespace map_rotation
 
 			for (auto i = 0; i < count; i++)
 			{
-				std::memcpy(&match->match_rules.slots[i], &map_rotation[match_idx], sizeof(game::match_slot_t));
 				match_idx++;
 				if (match_idx >= map_rotation.size())
 				{
@@ -101,6 +111,22 @@ namespace map_rotation
 			const auto index = map_rotation.size() - 1;
 			return map_rotation[index];
 		}
+
+		void set_next_map(const std::string& mapname)
+		{
+			const auto match = matchmaking::get_match();
+			if (match == nullptr)
+			{
+				return;
+			}
+
+			next_slot_override.access([&](std::optional<game::match_slot_t>& override_slot)
+			{
+				const auto current_index = match->match_rules.pl_current_match % match->match_rules.pl_match_num;
+				override_slot.emplace(match->match_rules.slots[current_index]);
+				override_slot->m_map_id = custom_maps::get_map_id(mapname);
+			});
+		}
 	}
 
 	void start_rotation(game::mgo_match_t* match)
@@ -122,12 +148,93 @@ namespace map_rotation
 		match->match_settings.rules.pl_total_match = 0;
 	}
 
+	int l_set_next_slot(game::lua::lua_State* state)
+	{
+		game::match_slot_t slot{};
+		slot.m_tickets = 30;
+		slot.m_time_limit = 10;
+		slot.m_match_rule = 2;
+
+		if (game::lua::lua_type(state, 1) != LUA_TTABLE)
+		{
+			game::lua::luaL_error(state, "SetNextSlot: Invalid arguments - Usage: SetNextSlot(slot: table)");
+			return 0;
+		}
+
+		const auto get_field = [&](char& dest, const char* name)
+		{
+			game::lua::lua_getfield(state, -1, name);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(state, 1);
+			});
+
+			if (game::lua::lua_type(state, -1) == LUA_TNUMBER)
+			{
+				dest = static_cast<char>(game::lua::lua_tointeger(state, -1));
+				return true;
+			}
+			else
+			{
+				return false;
+			}
+		};
+
+		const auto get_field_string = [&](std::string& dest, const char* name)
+		{
+			game::lua::lua_getfield(state, -1, name);
+			const auto _0 = gsl::finally([&]
+			{
+				game_lua_pop(state, 1);
+			});
+
+			if (game::lua::lua_type(state, -1) == LUA_TSTRING)
+			{
+				dest = game::lua::lua_tolstring(state, -1, nullptr);
+				return true;
+			}
+			else
+			{
+				return false;
+			}
+		};
+
+		std::string mapname;
+		if (get_field_string(mapname, "map_name"))
+		{
+			slot.m_map_id = custom_maps::get_map_id(mapname);
+		}
+		else
+		{
+			get_field(slot.m_map_id, "map_id");
+		}
+
+		get_field(slot.m_match_rule, "match_rule");
+		get_field(slot.m_time_limit, "time_limit");
+		get_field(slot.m_variant, "variant");
+		get_field(slot.m_dn, "dn");
+		get_field(slot.m_time_limit, "time_limit");
+		get_field(slot.m_tickets, "tickets");
+		get_field(slot.m_unique_char, "unique_char");
+		get_field(slot.m_unique_char_solid, "unique_char_solid");
+		get_field(slot.m_unique_char_liquid, "unique_char_liquid");
+		get_field(slot.m_walker_gear, "walker_gear");
+		get_field(slot.m_weather_change, "weather_change");
+
+		next_slot_override.access([&](std::optional<game::match_slot_t>& override_slot)
+		{
+			override_slot.emplace(slot);
+		});
+
+		return 0;
+	}
+
 	class component final : public component_interface
 	{
 	public:
 		void pre_load() override
 		{
-			if (!game::environment::is_mgo() || !game::environment::is_dedi())
+			if (!game::environment::is_mgo())
 			{
 				return;
 			}
@@ -170,11 +277,29 @@ namespace map_rotation
 				auto& slot = current_slot();
 				slot.m_map_id = custom_maps::get_map_id(params.get(1));
 			});
+
+			command::add("setnextmap", [](const command::params& params)
+			{
+				set_next_map(params.get(1));
+			});
+
+			command::add("map", [](const command::params& params)
+			{
+				if (matchmaking::is_host() && session::is_host())
+				{
+					set_next_map(params.get(1));
+					command::execute("matchrotate");
+				}
+				else
+				{
+					custom_maps::cmd_map(params);
+				}
+			});
 		}
 
 		void start() override
 		{
-			if (!game::environment::is_mgo() || !game::environment::is_dedi())
+			if (!game::environment::is_mgo())
 			{
 				return;
 			}

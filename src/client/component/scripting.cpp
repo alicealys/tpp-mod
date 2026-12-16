@@ -8,6 +8,7 @@
 #include "vars.hpp"
 #include "command.hpp"
 #include "scripting.hpp"
+#include "map_rotation.hpp"
 
 #include "lui/main.hpp"
 #include "uix/main.hpp"
@@ -599,21 +600,23 @@ namespace scripting
 			lua_func_register_functions_hook.invoke<void>();
 
 			const auto lock = utils::lua::acquire_lock();
-			const auto bind = game::luaext::lua_bind_start(lock->get_lua_state(), "TppMod", 0, 0, 1);
-			if (bind)
+			const auto bind = utils::lua::bind(lock->get_lua_state(), "TppMod");
+
+			bind.bind_closure("ExecuteCommand", l_execute_command);
+			bind.bind_closure("SetVarFromString", l_set_var_from_string);
+			bind.bind_closure("SetVarString", l_set_var_string);
+			bind.bind_closure("SetVarInt", l_set_var_int);
+			bind.bind_closure("SetVarFloat", l_set_var_float);
+			bind.bind_closure("SetVarBool", l_set_var_bool);
+			bind.bind_closure("GetVarString", l_get_var_string);
+			bind.bind_closure("GetVarInt", l_get_var_int);
+			bind.bind_closure("GetVarFloat", l_get_var_float);
+			bind.bind_closure("GetVarBool", l_get_var_bool);
+			bind.bind_closure("Print", l_print);
+
+			if (game::environment::is_mgo())
 			{
-				game::luaext::lua_bind_closure(bind, "ExecuteCommand", l_execute_command, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "SetVarFromString", l_set_var_from_string, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "SetVarString", l_set_var_string, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "SetVarInt", l_set_var_int, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "SetVarFloat", l_set_var_float, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "SetVarBool", l_set_var_bool, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "GetVarString", l_get_var_string, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "GetVarInt", l_get_var_int, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "GetVarFloat", l_get_var_float, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "GetVarBool", l_get_var_bool, 1, 0, 0);
-				game::luaext::lua_bind_closure(bind, "Print", l_print, 1, 0, 0);
-				game::luaext::lua_bind_end(bind, 0, 0, 0);
+				bind.bind_closure("SetNextMatchSlot", map_rotation::l_set_next_slot);
 			}
 
 			lui::bind_lua(lock->get_lua());
