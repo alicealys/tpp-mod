@@ -277,7 +277,6 @@ namespace utils::lua
 	}
 
 	usertype::usertype(game::lua::lua_State* state, const char* usertype_name)
-		: state_(state)
 	{
 		const auto vtable = get_vtable();
 
@@ -295,12 +294,13 @@ namespace utils::lua
 
 	void usertype::set_func(const char* func_name, game::lua::lua_CFunction func)
 	{
+		const auto state = this->metatable_.get_lua_state();
 		const auto vtable = get_vtable();
 		this->metatable_.push();
-		vtable->pushlightuserdata(nullptr, this->state_, this);
-		vtable->pushcclosure(nullptr, this->state_, func, 1);
-		vtable->setfield(nullptr, this->state_, -2, func_name);
-		vtable->pop(nullptr, this->state_, 1);
+		vtable->pushlightuserdata(nullptr, state, this);
+		vtable->pushcclosure(nullptr, state, func, 1);
+		vtable->setfield(nullptr, state, -2, func_name);
+		vtable->pop(nullptr, state, 1);
 	}
 
 	int usertype::lua_tostring(game::lua::lua_State* state)

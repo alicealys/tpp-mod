@@ -431,9 +431,9 @@ namespace lightuserdata
 	public:
 		void pre_load() override
 		{
-			lua_entity_index_func_hook.create(SELECT_VALUE(0x1400F6AF0, 0x1400F8600, 0x0, 0x0), lua_entity_index_func_stub);
-			lua_entity_new_index_func_hook.create(SELECT_VALUE(0x1400F6CD0, 0x1400F87E0, 0x0, 0x0), lua_entity_new_index_func_stub);
-			lua_entity_to_string_hook.create(SELECT_VALUE(0x1400F7550, 0x1400F9060, 0x0, 0x0), lua_entity_to_string_stub);
+			lua_entity_index_func_hook.create(game::fox::LuaEntityIndexFunc.get(), lua_entity_index_func_stub);
+			lua_entity_new_index_func_hook.create(game::fox::LuaEntityNewIndexFunc.get(), lua_entity_new_index_func_stub);
+			lua_entity_to_string_hook.create(game::fox::LuaEntityToStringFunc.get(), lua_entity_to_string_stub);
 			lua_is_entity_hook.create(game::fox::LuaIsEntity.get(), lua_is_entity_stub);
 			lua_check_entity_hook.create(game::fox::LuaCheckEntity.get(), lua_check_entity_stub);
 		}

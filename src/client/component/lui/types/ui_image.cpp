@@ -403,7 +403,7 @@ namespace lui
 			}
 		}
 
-		game::fox::LuaPushEntity(lua->state, element.get());
+		push_entity(lua->state, element.get());
 		return 1;
 	}
 
@@ -415,7 +415,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = ::utils::fox::lua_check_entity<ui_image>(lua->state, 1);
+		const auto element = check_entity<ui_image>(lua->state, 1);
 		const auto path = game::lua::lua_tolstring(lua->state, 2, nullptr);
 
 		if (path == nullptr)
@@ -437,13 +437,12 @@ namespace lui
 	int ui_image::l_set_random_uv_shift(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
 		{
 			game::lua::luaL_error(lua->state, "SetRandomUVShift: Invalid Arguments - Usage: SetRandomUVShift(element: UIImage, enabled: boolean)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_image>(lua->state, 1);
+		const auto element = check_entity<ui_image>(lua->state, 1);
 		element->randomize_shift_ = game::lua::lua_toboolean(lua->state, 2);
 		return 0;
 	}

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ui_element.hpp"
+#include "../main.hpp"
 
 namespace lui
 {
@@ -65,7 +66,7 @@ namespace lui
 				game::lua::luaL_error(lua->state, "SetTexture: Invalid Arguments - Usage: SetTexture(path|hash: string, (optional) type: integer)\n");
 			}
 
-			const auto element = ::utils::fox::lua_check_entity<ui_image>(lua->state, 1);
+			const auto element = check_entity<ui_image>(lua->state, 1);
 			const auto path = game::lua::lua_tolstring(lua->state, 2, nullptr);
 
 			if (path == nullptr)

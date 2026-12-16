@@ -4,6 +4,7 @@
 
 #include "../renderer.hpp"
 #include "../utils.hpp"
+#include "../main.hpp"
 
 #include "component/renderer/fonts.hpp"
 
@@ -502,20 +503,19 @@ namespace lui
 			}
 		}
 
-		game::fox::LuaPushEntity(lua->state, element.get());
+		push_entity(lua->state, element.get());
 		return 1;
 	}
 
 	int ui_text_input::l_set_input(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
 		{
 			game::lua::luaL_error(lua->state, "SetInput: Invalid Arguments - Usage: SetInput(element: UITextInput, text: string)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto element = check_entity<ui_text_input>(lua->state, 1);
 		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
 		element->set_input(text);
 		return 0;
@@ -524,13 +524,12 @@ namespace lui
 	int ui_text_input::l_set_hint_text(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
 		{
 			game::lua::luaL_error(lua->state, "SetHintText: Invalid Arguments - Usage: SetHintText(element: UITextInput, text: string)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto element = check_entity<ui_text_input>(lua->state, 1);
 		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
 		element->set_hint_text(text);
 		return 0;
@@ -539,13 +538,12 @@ namespace lui
 	int ui_text_input::l_set_cursor(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
 		{
 			game::lua::luaL_error(lua->state, "SetCursor: Invalid Arguments - Usage: SetCursor(element: UITextInput, cursor: integer)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto element = check_entity<ui_text_input>(lua->state, 1);
 		const auto cursor = game::lua::lua_tointeger(lua->state, 2);
 		element->set_cursor(cursor);
 		return 0;
@@ -554,13 +552,12 @@ namespace lui
 	int ui_text_input::l_set_focused(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
 		{
 			game::lua::luaL_error(lua->state, "SetFocused: Invalid Arguments - Usage: SetCursor(element: UITextInput, focused: boolean)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto element = check_entity<ui_text_input>(lua->state, 1);
 		const auto focused = game::lua::lua_toboolean(lua->state, 2);
 		element->set_focused(focused);
 		return 0;
@@ -569,13 +566,12 @@ namespace lui
 	int ui_text_input::l_set_formatted(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
 		{
 			game::lua::luaL_error(lua->state, "SetFormatted: Invalid Arguments - Usage: SetFormatted(element: UITextInput, formatted: boolean)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto element = check_entity<ui_text_input>(lua->state, 1);
 		const auto focused = game::lua::lua_toboolean(lua->state, 2);
 		element->set_formatted(focused);
 		return 0;
@@ -583,7 +579,7 @@ namespace lui
 
 	int ui_text_input::l_clear(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_text_input>(lua->state, 1);
+		const auto element = check_entity<ui_text_input>(lua->state, 1);
 		element->clear();
 		return 0;
 	}

@@ -205,7 +205,7 @@ namespace lui
 			element->set_properties(properties, default_state);
 		}
 
-		game::fox::LuaPushEntity(lua->state, element.get());
+		push_entity(lua->state, element.get());
 
 		return 1;
 	}
@@ -213,13 +213,12 @@ namespace lui
 	int ui_button::l_set_text(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
 		{
 			game::lua::luaL_error(lua->state, "SetText: Invalid Arguments - Usage: SetText(element: SetSound, text: string)");
 		}
 
-		const auto element = ::utils::fox::lua_check_entity<ui_button>(lua->state, 1);
+		const auto element = check_entity<ui_button>(lua->state, 1);
 		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
 		const auto text_element = element->get_first_descendant_by_id("UIText");
 
@@ -234,13 +233,12 @@ namespace lui
 	int ui_button::l_set_sound(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
 		{
 			game::lua::luaL_error(lua->state, "SetSound: Invalid Arguments - Usage: SetSound(element: UIButton, sound: integer)");
 		}
 
-		const auto element = ::utils::fox::lua_check_entity<ui_button>(lua->state, 1);
+		const auto element = check_entity<ui_button>(lua->state, 1);
 		element->sound_ = game::lua::lua_tointeger(lua->state, 2);
 		return 0;
 	}
@@ -248,13 +246,12 @@ namespace lui
 	int ui_button::l_set_callback(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TFUNCTION)
 		{
 			game::lua::luaL_error(lua->state, "SetCallback: Invalid Arguments - Usage: SetCallback(element: UIButton, callback: function)");
 		}
 
-		const auto element = ::utils::fox::lua_check_entity<ui_button>(lua->state, 1);
+		const auto element = check_entity<ui_button>(lua->state, 1);
 
 		game::lua::lua_pushvalue(lua->state, 2);
 		utils::lua::reference callback(lua->state);

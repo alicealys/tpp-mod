@@ -80,6 +80,11 @@ namespace lui
 		}
 	}
 
+	void push_entity(game::lua::lua_State* state, utils::fox::entity* entity)
+	{
+		game::fox::LuaPushEntity(state, entity);
+	}
+
 	void bind_lua(game::fox::Lua* lua)
 	{
 		if (game::environment::is_dedi() || !lui_enabled->current.enabled())
@@ -100,6 +105,8 @@ namespace lui
 		bind.bind_function("RegisterModule", register_module);
 		bind.bind_function("PlaySound", play_sound);
 		bind.bind_function("GetLangText", game::tpp::ui::utility::GetLangText.get());
+		bind.bind_function("GetGameCameraMatrix", game::tpp::ui::utility::GetGameCameraMatrix.get());
+		bind.bind_function("GetGameCameraViewMatrix", game::tpp::ui::utility::GetGameCameraViewMatrix.get());
 		bind.bind_function("WrapText", wrap_text);
 
 		bind.bind_constant("HIDE_FLAG_PAUSED", hide_flag_paused);
@@ -165,6 +172,7 @@ namespace lui
 
 			command::add("lui_reload", []()
 			{
+				restart_requested = true;
 				reload_requested = true;
 			});
 		}
@@ -181,6 +189,7 @@ namespace lui
 
 			mission::on_initialize([]
 			{
+				restart_requested = true;
 				reload_requested = true;
 			});
 		}

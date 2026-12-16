@@ -905,20 +905,20 @@ namespace lui
 			element->animate_to_state("default");
 		}
 
-		game::fox::LuaPushEntity(lua->state, element.get());
+		push_entity(lua->state, element.get());
 		return 1;
 	}
 
 	int ui_element::l_get_id(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		game::lua::lua_pushlstring(lua->state, element->id_.data(), static_cast<int>(element->id_.size()));
 		return 1;
 	}
 
 	int ui_element::l_set_id(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
 
 		if (name == nullptr)
@@ -932,28 +932,28 @@ namespace lui
 
 	int ui_element::l_get_first_child(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
-		game::fox::LuaPushEntity(lua->state, element->get_first_child());
+		const auto element = check_entity<ui_element>(lua->state, 1);
+		push_entity(lua->state, element->get_first_child());
 		return 1;
 	}
 
 	int ui_element::l_get_last_child(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
-		game::fox::LuaPushEntity(lua->state, element->get_last_child());
+		const auto element = check_entity<ui_element>(lua->state, 1);
+		push_entity(lua->state, element->get_last_child());
 		return 1;
 	}
 
 	int ui_element::l_get_all_children(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 
 		game::lua::lua_createtable(lua->state, 0, 0);
 		auto idx = 1;
 		for (auto& child : element->children_)
 		{
 			game::lua::lua_pushinteger(lua->state, idx++);
-			game::fox::LuaPushEntity(lua->state, child.get());
+			push_entity(lua->state, child.get());
 			game::lua::lua_rawset(lua->state, -3);
 		}
 
@@ -962,21 +962,21 @@ namespace lui
 
 	int ui_element::l_get_first_descendant_by_id(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
 		if (name == nullptr)
 		{
 			return 0;
 		}
 
-		game::fox::LuaPushEntity(lua->state, element->get_first_descendant_by_id(name));
+		push_entity(lua->state, element->get_first_descendant_by_id(name));
 		return 1;
 	}
 
 	int ui_element::l_add_element(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
-		const auto child = utils::fox::lua_check_entity<ui_element>(lua->state, 2);
+		const auto element = check_entity<ui_element>(lua->state, 1);
+		const auto child = check_entity<ui_element>(lua->state, 2);
 
 		if (element == child)
 		{
@@ -989,22 +989,22 @@ namespace lui
 
 	int ui_element::l_remove_element(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
-		const auto child = utils::fox::lua_check_entity<ui_element>(lua->state, 2);
+		const auto element = check_entity<ui_element>(lua->state, 1);
+		const auto child = check_entity<ui_element>(lua->state, 2);
 		element->remove_child(child);
 		return 0;
 	}
 
 	int ui_element::l_remove_all_children(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->remove_all_children();
 		return 0;
 	}
 
 	int ui_element::l_close(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->close();
 		return 0;
 	}
@@ -1019,7 +1019,7 @@ namespace lui
 				"RegisterAnimationState: invalid number of arguments - usage RegisterAnimationState(element: UIElement, name: string, state: table)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
 
 		element_state_t new_state{};
@@ -1044,7 +1044,7 @@ namespace lui
 
 	int ui_element::l_animate_to_state(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
 
 		std::int32_t duration{};
@@ -1075,7 +1075,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->set_handle_mouse(game::lua::lua_toboolean(lua->state, 2));
 		return 0;
 	}
@@ -1087,7 +1087,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->set_handle_mouse_move(game::lua::lua_toboolean(lua->state, 2));
 		return 0;
 	}
@@ -1099,7 +1099,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->set_handle_keys(game::lua::lua_toboolean(lua->state, 2));
 		return 0;
 	}
@@ -1111,7 +1111,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->set_mouse_blocking(game::lua::lua_toboolean(lua->state, 2));
 		return 0;
 	}
@@ -1123,7 +1123,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->set_needs_key_catcher(game::lua::lua_toboolean(lua->state, 2));
 		return 0;
 	}
@@ -1135,7 +1135,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->display_options_.display = game::lua::lua_toboolean(lua->state, 2);
 		return 0;
 	}
@@ -1147,7 +1147,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->display_options_.hide_flags |= static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, 2));
 		return 0;
 	}
@@ -1159,7 +1159,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->display_options_.hide_flags &= ~static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, 2));
 		return 0;
 	}
@@ -1171,7 +1171,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->display_options_.unhide_flags |= static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, 2));
 		return 0;
 	}
@@ -1183,7 +1183,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->display_options_.unhide_flags &= ~static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, 2));
 		return 0;
 	}
@@ -1195,7 +1195,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->display_options_.use_camera_inertia = game::lua::lua_toboolean(lua->state, 2);
 
 		element->display_options_.camera_inertia_scale[0] = 1.f;
@@ -1235,25 +1235,25 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->display_options_.use_world_coords = game::lua::lua_toboolean(lua->state, 2);
 		return 0;
 	}
 
 	int ui_element::l_is_mouse_in(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		game::lua::lua_pushboolean(lua->state, element->is_mouse_in());
 		return 1;
 	}
 
 	int ui_element::l_make_draggable(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 
 		if (game::lua::lua_gettop(lua->state) >= 2)
 		{
-			const auto target = utils::fox::lua_check_entity<ui_element>(lua->state, 2);
+			const auto target = check_entity<ui_element>(lua->state, 2);
 			element->make_draggable(target);
 		}
 		else
@@ -1266,7 +1266,7 @@ namespace lui
 
 	int ui_element::l_get_rect(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 
 		rect_t rect{};
 		element->get_rect(rect);
@@ -1294,7 +1294,7 @@ namespace lui
 
 	int ui_element::l_set_rect(game::fox::Lua* lua)
 	{
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 
 		if (game::lua::lua_gettop(lua->state) < 2 || game::lua::lua_type(lua->state, 2) != LUA_TTABLE)
 		{
@@ -1342,7 +1342,7 @@ namespace lui
 				" - usage RegisterEventHandler(element: UIElement, event: string, callback: function)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		const auto name = game::lua::lua_tolstring(lua->state, 2, nullptr);
 
 		game::lua::lua_pushvalue(lua->state, 3);
@@ -1353,7 +1353,7 @@ namespace lui
 			game::lua::lua_pushinteger(state, callback.get_reference());
 			game::lua::lua_rawget(state, LUA_REGISTRYINDEX);
 
-			game::fox::LuaPushEntity(state, &element);
+			push_entity(state, &element);
 
 			const auto& param_values = event.params.get_values();
 			game::lua::lua_createtable(state, 0, 3 + static_cast<int>(param_values.size()));
@@ -1419,24 +1419,10 @@ namespace lui
 				"DispatchEvent: invalid number of arguments - usage DispatchEvent(element: UIElement, event: table)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 
 		event_t event{};
 		event.target = element;
-
-		const auto get_uint = [&](std::uint32_t& dest, const char* field)
-		{
-			game::lua::lua_getfield(lua->state, -1, field);
-			const auto _0 = gsl::finally([&]
-			{
-				game_lua_pop(lua->state, 1);
-			});
-
-			if (game::lua::lua_type(lua->state, -1) == LUA_TNUMBER)
-			{
-				dest = static_cast<std::uint32_t>(game::lua::lua_tointeger(lua->state, -1));
-			}
-		};
 
 		game::lua::lua_pushvalue(lua->state, 2);
 		const auto _0 = gsl::finally([&]
@@ -1445,7 +1431,7 @@ namespace lui
 		});
 
 		game::lua::lua_pushnil(lua->state);
-		while (game::lua::lua_next(lua->state, 1) != 0)
+		while (game::lua::lua_next(lua->state, -2) != 0)
 		{
 			const auto _1 = gsl::finally([&]
 			{
@@ -1517,7 +1503,7 @@ namespace lui
 				"GetMetdata: invalid number of arguments - usage GetMetdata(element: UIElement, key: string)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		const auto key = game::lua::lua_tolstring(lua->state, 2, nullptr);
 		const auto entry = element->metadata.get_raw(key);
 
@@ -1559,7 +1545,7 @@ namespace lui
 				"SetMetadata: invalid number of arguments - usage SetMetadata(element: UIElement, key: string, value: int,string,float,bool)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		const auto key = game::lua::lua_tolstring(lua->state, 2, nullptr);
 
 		switch (game::lua::lua_type(lua->state, 3))
@@ -1594,7 +1580,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->animation_state_.end_state.position.origin[0] = static_cast<float>(game::lua::lua_tonumber(lua->state, 2));
 		element->animation_state_.end_state.position.origin[1] = static_cast<float>(game::lua::lua_tonumber(lua->state, 3));
 		element->animation_state_.end_state.position.origin[2] = static_cast<float>(game::lua::lua_tonumber(lua->state, 4));
@@ -1615,7 +1601,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_element>(lua->state, 1);
+		const auto element = check_entity<ui_element>(lua->state, 1);
 		element->animation_state_.end_state.position.rotation[0] = static_cast<float>(game::lua::lua_tonumber(lua->state, 2));
 		element->animation_state_.end_state.position.rotation[1] = static_cast<float>(game::lua::lua_tonumber(lua->state, 3));
 		element->animation_state_.end_state.position.rotation[2] = static_cast<float>(game::lua::lua_tonumber(lua->state, 4));

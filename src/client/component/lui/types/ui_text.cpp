@@ -285,20 +285,19 @@ namespace lui
 			}
 		}
 
-		game::fox::LuaPushEntity(lua->state, element.get());
+		push_entity(lua->state, element.get());
 		return 1;
 	}
 
 	int ui_text::l_set_text(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TSTRING)
 		{
 			game::lua::luaL_error(lua->state, "SetText: Invalid Arguments - Usage: SetText(element: UIText, text: string)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
+		const auto element = check_entity<ui_text>(lua->state, 1);
 		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
 		element->set_text(text);
 		return 0;
@@ -307,13 +306,12 @@ namespace lui
 	int ui_text::l_set_flags(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TNUMBER)
 		{
 			game::lua::luaL_error(lua->state, "SetFlags: Invalid Arguments - Usage: SetFlags(element: UIText, flags: number)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
+		const auto element = check_entity<ui_text>(lua->state, 1);
 		element->flags_ = static_cast<std::uint32_t>(game::lua::lua_tonumber(lua->state, 2));
 		return 0;
 	}
@@ -321,13 +319,12 @@ namespace lui
 	int ui_text::l_set_outline_color(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TTABLE)
 		{
 			game::lua::luaL_error(lua->state, "SetOutlineColor: Invalid Arguments - Usage: SetOutlineColor(element: UIText, color: table{r, g, b, a})");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
+		const auto element = check_entity<ui_text>(lua->state, 1);
 
 		const auto get_float = [&](float& dest, const char* field)
 		{
@@ -364,13 +361,12 @@ namespace lui
 	int ui_text::l_set_use_stencil(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
 		{
 			game::lua::luaL_error(lua->state, "SetUseStencil: Invalid Arguments - Usage: SetUseStencil(element: UIText, use: boolean)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
+		const auto element = check_entity<ui_text>(lua->state, 1);
 		element->use_stencil_ = game::lua::lua_toboolean(lua->state, 2);
 		return 0;
 	}
@@ -378,13 +374,12 @@ namespace lui
 	int ui_text::l_set_use_word_wrapping(game::fox::Lua* lua)
 	{
 		if (game::lua::lua_gettop(lua->state) < 2 ||
-			game::lua::lua_type(lua->state, 1) != LUA_TLIGHTUSERDATA ||
 			game::lua::lua_type(lua->state, 2) != LUA_TBOOLEAN)
 		{
 			game::lua::luaL_error(lua->state, "SetUseWordWrapping: Invalid Arguments - Usage: SetUseWordWrapping(element: UIText, use: boolean)");
 		}
 
-		const auto element = utils::fox::lua_check_entity<ui_text>(lua->state, 1);
+		const auto element = check_entity<ui_text>(lua->state, 1);
 		element->set_use_word_wrapping(game::lua::lua_toboolean(lua->state, 2));
 		return 0;
 	}

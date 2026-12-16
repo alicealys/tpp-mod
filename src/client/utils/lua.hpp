@@ -111,17 +111,17 @@ namespace utils::lua
 		T* new_(const T value)
 		{
 			const auto vtable = get_vtable();
-			const auto pointer = reinterpret_cast<T*>(vtable->newuserdata(nullptr, this->state_, sizeof(T)));
+			const auto pointer = reinterpret_cast<T*>(vtable->newuserdata(nullptr, this->metatable_.get_lua_state(), sizeof(T)));
 			new (pointer) T(value);
 			this->metatable_.push();
-			vtable->setmetatable(nullptr, this->state_, -2);
+			vtable->setmetatable(nullptr, this->metatable_.get_lua_state(), -2);
 			return pointer;
 		}
 
 		template <typename T>
 		T* check(int index)
 		{
-			return reinterpret_cast<T*>(get_vtable()->L_checkudata(nullptr, this->state_, index, this->name_));
+			return reinterpret_cast<T*>(get_vtable()->L_checkudata(nullptr, this->metatable_.get_lua_state(), index, this->name_));
 		}
 
 		void set_func(const char* func_name, game::lua::lua_CFunction func);
@@ -132,7 +132,6 @@ namespace utils::lua
 
 	protected:
 		reference metatable_{};
-		game::lua::lua_State* state_{};
 
 	};
 

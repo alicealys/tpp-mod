@@ -2624,8 +2624,8 @@ namespace game
 			struct Packet2DBillboard : Packet2D
 			{
 				Packet2DBillboard() : Packet2D(21, 8) {}
-				float f1{};
-				float f2{};
+				unsigned short f1{};
+				unsigned short f2{};
 			};
 
 			struct Packet2DPerspective : Packet2D

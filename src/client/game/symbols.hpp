@@ -51,6 +51,10 @@ namespace game
 		WEAK symbol<Vectormath::Aos::Matrix4*(Vectormath::Aos::Matrix4*, lua::lua_State*, int)> LuaCheckMatrix4{0x1400D6D30, 0x1400D8050, 0x0, 0x0};
 		WEAK symbol<Color*(Color*, lua::lua_State*, int)> LuaCheckColor{0x1400D8D30, 0x1400DA050, 0x0, 0x0};
 
+		WEAK symbol<int(lua::lua_State*)> LuaEntityIndexFunc{0x1400F6AF0, 0x1400F8600, 0x0, 0x0};
+		WEAK symbol<int(lua::lua_State*)> LuaEntityNewIndexFunc{0x1400F6CD0, 0x1400F87E0, 0x0, 0x0};
+		WEAK symbol<int(lua::lua_State*)> LuaEntityToStringFunc{0x1400F7550, 0x1400F9060, 0x0, 0x0};
+
 		namespace Array_
 		{
 			WEAK symbol<bool(Array<Path>*, Path*)> Path_PushBack{0x0, 0x1400AC8E0, 0x0, 0x0};
@@ -539,6 +543,7 @@ namespace game
 				WEAK symbol<bool(fox::ui::SoundControl*, unsigned int)> StopSound{0x14091BA10, 0x14068D1D0, 0x0, 0x0};
 
 				WEAK symbol<Vectormath::Aos::Matrix4*()> GetGameCameraMatrix{0x140912240, 0x140684080, 0x0, 0x0};
+				WEAK symbol<Vectormath::Aos::Matrix4*()> GetGameCameraViewMatrix{0x1409122B0, 0x1406840F0, 0x0, 0x0};
 
 				namespace UiUtilityImpl_
 				{
