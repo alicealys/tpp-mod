@@ -25,7 +25,6 @@ namespace map_rotation
 		};
 
 		std::vector<game::match_slot_t> map_rotation;
-		utils::concurrency::container<std::optional<game::match_slot_t>> next_slot_override;
 		std::size_t rotation_index = 0;
 
 		std::vector<slot_field_t> match_slot_fields =
@@ -71,19 +70,7 @@ namespace map_rotation
 
 			for (auto i = 0; i < count; i++)
 			{
-				next_slot_override.access([&](std::optional<game::match_slot_t>& override_slot)
-				{
-					if (i == 0 && override_slot.has_value())
-					{
-						std::memcpy(&match->match_rules.slots[i], &override_slot.value(), sizeof(game::match_slot_t));
-						override_slot.reset();
-					}
-					else
-					{
-						std::memcpy(&match->match_rules.slots[i], &map_rotation[match_idx], sizeof(game::match_slot_t));
-					}
-				});
-
+				std::memcpy(&match->match_rules.slots[i], &map_rotation[match_idx], sizeof(game::match_slot_t));
 				match_idx++;
 				if (match_idx >= map_rotation.size())
 				{
@@ -182,11 +169,6 @@ namespace map_rotation
 
 				auto& slot = current_slot();
 				slot.m_map_id = custom_maps::get_map_id(params.get(1));
-			});
-
-			command::add("setnextmap", [](const command::params& params)
-			{
-
 			});
 		}
 
