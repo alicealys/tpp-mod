@@ -575,20 +575,69 @@ namespace scripting
 			}
 		}
 
-		int l_print(game::lua::lua_State* state)
+		const char* luaL_tolstring(game::lua::lua_State* L, int idx, size_t* len) 
+		{
+			if (utils::lua::get_vtable()->L_callmeta(nullptr, L, idx, "__tostring"))
+			{
+				if (!utils::lua::get_vtable()->isstring(nullptr, L, -1))
+				{
+					game::lua::luaL_error(L, "'__tostring' must return a string");
+				}
+			}
+			else 
+			{
+				const auto type = game::lua::lua_type(L, idx);
+				switch (type)
+				{
+				case LUA_TNUMBER:
+				case LUA_TSTRING:
+					game::lua::lua_pushvalue(L, idx);
+					break;
+				case LUA_TBOOLEAN:
+					game::lua::lua_pushstring(L, (game::lua::lua_toboolean(L, idx) ? "true" : "false"));
+					break;
+				case LUA_TNIL:
+					game::lua::lua_pushstring(L, "nil");
+					break;
+				default: 
+				{
+					const auto tt = utils::lua::get_vtable()->L_getmetafield(nullptr, L, idx, "__name");
+					const auto kind = (tt == LUA_TSTRING) 
+						? game::lua::lua_tolstring(L, -1, nullptr)
+						: game::lua::lua_typename(L, type);
+
+					utils::lua::get_vtable()->pushfstring(nullptr, L, "%s: %p", kind, 
+						utils::lua::get_vtable()->topointer(nullptr, L, idx));
+
+					if (tt != LUA_TNIL)
+					{
+						utils::lua::get_vtable()->remove(nullptr, L, -2);
+					}
+
+					break;
+				}
+				}
+			}
+
+			return game::lua::lua_tolstring(L, -1, len);
+		}
+
+		int l_print(game::lua::lua_State* state) 
 		{
 			std::string buffer;
 
 			const auto argc = game::lua::lua_gettop(state);
-			for (auto i = 0; i < argc; i++)
+			for (auto i = 1; i <= argc; i++) 
 			{
-				const auto value = utils::lua::lua_stateless_value(state, i + 1);
-				buffer.append(value.to_string());
-
-				if (i < argc - 1)
+				std::size_t l{};
+				const auto s = luaL_tolstring(state, i, &l);
+				if (i > 1)
 				{
-					buffer.append("\t");
+					buffer.append("    ");
 				}
+
+				buffer.append(s);
+				game_lua_pop(state, 1);
 			}
 
 			console::info("[lua] %s\n", buffer.data());

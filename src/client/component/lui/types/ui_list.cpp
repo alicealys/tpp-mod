@@ -135,14 +135,14 @@ namespace lui
 			lua_getfield_float(lua->state, element->spacing_, "spacing");
 		}
 
-		push_entity(lua->state, element.get());
+		push_element(lua->state, element.get());
 		return 1;
 	}
 
 	int ui_list::l_add_element(game::fox::Lua* lua)
 	{
-		const auto element = check_entity<ui_list>(lua->state, 1);
-		const auto child = check_entity<ui_element>(lua->state, 2);
+		const auto element = check_element<ui_list>(lua->state, 1);
+		const auto child = check_element<ui_element>(lua->state, 2);
 
 		if (element == child)
 		{
@@ -155,15 +155,15 @@ namespace lui
 
 	int ui_list::l_remove_element(game::fox::Lua* lua)
 	{
-		const auto element = check_entity<ui_list>(lua->state, 1);
-		const auto child = check_entity<ui_element>(lua->state, 2);
+		const auto element = check_element<ui_list>(lua->state, 1);
+		const auto child = check_element<ui_element>(lua->state, 2);
 		element->remove_child(child);
 		return 0;
 	}
 
 	int ui_list::l_remove_all_children(game::fox::Lua* lua)
 	{
-		const auto element = check_entity<ui_list>(lua->state, 1);
+		const auto element = check_element<ui_list>(lua->state, 1);
 		element->remove_all_children();
 		return 0;
 	}

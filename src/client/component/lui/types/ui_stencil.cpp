@@ -77,7 +77,7 @@ namespace lui
 			element->animate_to_state("default");
 		}
 
-		push_entity(lua->state, element.get());
+		push_element(lua->state, element.get());
 		return 1;
 	}
 

@@ -111,7 +111,7 @@ namespace lui
 		}
 
 		const auto element = ui_timer::create(name, delay, looping);
-		push_entity(lua->state, element.get());
+		push_element(lua->state, element.get());
 		return 1;
 	}
 
@@ -123,7 +123,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetDelay: Invalid Arguments - Usage: SetDelay(element: UITimer, delay: integer)");
 		}
 
-		const auto element = check_entity<ui_timer>(lua->state, 1);
+		const auto element = check_element<ui_timer>(lua->state, 1);
 		element->delay_ = game::lua::lua_tointeger(lua->state, 2);
 		return 0;
 	}
@@ -136,7 +136,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetLooping: Invalid Arguments - Usage: SetLooping(element: UITimer, looping: boolean)");
 		}
 
-		const auto element = check_entity<ui_timer>(lua->state, 1);
+		const auto element = check_element<ui_timer>(lua->state, 1);
 		element->looping_ = game::lua::lua_toboolean(lua->state, 2);
 		return 0;
 	}

@@ -403,7 +403,7 @@ namespace lui
 			}
 		}
 
-		push_entity(lua->state, element.get());
+		push_element(lua->state, element.get());
 		return 1;
 	}
 
@@ -415,7 +415,7 @@ namespace lui
 			return 0;
 		}
 
-		const auto element = check_entity<ui_image>(lua->state, 1);
+		const auto element = check_element<ui_image>(lua->state, 1);
 		const auto path = game::lua::lua_tolstring(lua->state, 2, nullptr);
 
 		if (path == nullptr)
@@ -442,7 +442,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetRandomUVShift: Invalid Arguments - Usage: SetRandomUVShift(element: UIImage, enabled: boolean)");
 		}
 
-		const auto element = check_entity<ui_image>(lua->state, 1);
+		const auto element = check_element<ui_image>(lua->state, 1);
 		element->randomize_shift_ = game::lua::lua_toboolean(lua->state, 2);
 		return 0;
 	}

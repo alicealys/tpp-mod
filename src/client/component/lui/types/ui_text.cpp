@@ -285,7 +285,7 @@ namespace lui
 			}
 		}
 
-		push_entity(lua->state, element.get());
+		push_element(lua->state, element.get());
 		return 1;
 	}
 
@@ -297,7 +297,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetText: Invalid Arguments - Usage: SetText(element: UIText, text: string)");
 		}
 
-		const auto element = check_entity<ui_text>(lua->state, 1);
+		const auto element = check_element<ui_text>(lua->state, 1);
 		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
 		element->set_text(text);
 		return 0;
@@ -311,7 +311,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetFlags: Invalid Arguments - Usage: SetFlags(element: UIText, flags: number)");
 		}
 
-		const auto element = check_entity<ui_text>(lua->state, 1);
+		const auto element = check_element<ui_text>(lua->state, 1);
 		element->flags_ = static_cast<std::uint32_t>(game::lua::lua_tonumber(lua->state, 2));
 		return 0;
 	}
@@ -324,7 +324,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetOutlineColor: Invalid Arguments - Usage: SetOutlineColor(element: UIText, color: table{r, g, b, a})");
 		}
 
-		const auto element = check_entity<ui_text>(lua->state, 1);
+		const auto element = check_element<ui_text>(lua->state, 1);
 
 		const auto get_float = [&](float& dest, const char* field)
 		{
@@ -366,7 +366,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetUseStencil: Invalid Arguments - Usage: SetUseStencil(element: UIText, use: boolean)");
 		}
 
-		const auto element = check_entity<ui_text>(lua->state, 1);
+		const auto element = check_element<ui_text>(lua->state, 1);
 		element->use_stencil_ = game::lua::lua_toboolean(lua->state, 2);
 		return 0;
 	}
@@ -379,7 +379,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetUseWordWrapping: Invalid Arguments - Usage: SetUseWordWrapping(element: UIText, use: boolean)");
 		}
 
-		const auto element = check_entity<ui_text>(lua->state, 1);
+		const auto element = check_element<ui_text>(lua->state, 1);
 		element->set_use_word_wrapping(game::lua::lua_toboolean(lua->state, 2));
 		return 0;
 	}

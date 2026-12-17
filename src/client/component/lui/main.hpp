@@ -9,10 +9,10 @@ namespace lui
 {
 	extern utils::lua::usertype* entity_reference_type;
 
-	void push_entity(game::lua::lua_State* state, ui_element* entity, bool add_ref = true);
+	void push_element(game::lua::lua_State* state, ui_element* entity, bool add_ref = true);
 
 	template <typename T>
-	T* check_entity(game::lua::lua_State* state, int index)
+	T* check_element(game::lua::lua_State* state, int index)
 	{
 		const auto reference = entity_reference_type->check<ui_element_ref>(state, index);
 		if (reference == nullptr || reference->get() == nullptr)

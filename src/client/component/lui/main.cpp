@@ -34,20 +34,7 @@ namespace lui
 		std::atomic_bool reload_requested = true;
 
 		vars::var_ptr lui_enabled;
-
-		void entity_unref(utils::fox::entity* entity)
-		{
-			game::fox::impl::EntityPtrBase<utils::fox::entity> ptr{};
-			ptr.ptr = entity;
-			game::fox::impl::EntityPtrBase_::Set<utils::fox::entity>(&ptr, nullptr);
-		}
-
-		void entity_addref(utils::fox::entity* entity)
-		{
-			game::fox::impl::EntityPtrBase<utils::fox::entity> ptr{};
-			game::fox::impl::EntityPtrBase_::Set<utils::fox::entity>(&ptr, entity);
-		}
-
+		
 		int entity_reference_gc(game::lua::lua_State* state)
 		{
 			const auto reference = entity_reference_type->check<ui_element_ref>(state, 1);
@@ -179,7 +166,7 @@ namespace lui
 		}
 	}
 
-	void push_entity(game::lua::lua_State* state, ui_element* element, bool add_auto_release)
+	void push_element(game::lua::lua_State* state, ui_element* element, bool add_auto_release)
 	{
 		if (element == nullptr)
 		{

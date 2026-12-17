@@ -205,7 +205,7 @@ namespace lui
 			element->set_properties(properties, default_state);
 		}
 
-		push_entity(lua->state, element.get());
+		push_element(lua->state, element.get());
 
 		return 1;
 	}
@@ -218,7 +218,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetText: Invalid Arguments - Usage: SetText(element: SetSound, text: string)");
 		}
 
-		const auto element = check_entity<ui_button>(lua->state, 1);
+		const auto element = check_element<ui_button>(lua->state, 1);
 		const auto text = game::lua::lua_tolstring(lua->state, 2, nullptr);
 		const auto text_element = element->get_first_descendant_by_id("UIText");
 
@@ -238,7 +238,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetSound: Invalid Arguments - Usage: SetSound(element: UIButton, sound: integer)");
 		}
 
-		const auto element = check_entity<ui_button>(lua->state, 1);
+		const auto element = check_element<ui_button>(lua->state, 1);
 		element->sound_ = game::lua::lua_tointeger(lua->state, 2);
 		return 0;
 	}
@@ -251,7 +251,7 @@ namespace lui
 			game::lua::luaL_error(lua->state, "SetCallback: Invalid Arguments - Usage: SetCallback(element: UIButton, callback: function)");
 		}
 
-		const auto element = check_entity<ui_button>(lua->state, 1);
+		const auto element = check_element<ui_button>(lua->state, 1);
 
 		game::lua::lua_pushvalue(lua->state, 2);
 		utils::lua::reference callback(lua->state);
